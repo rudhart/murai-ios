@@ -317,6 +317,8 @@ actor MagpieAPI {
             r.setValue("application/json", forHTTPHeaderField: "Content-Type")
             r.httpBody = try JSONEncoder().encode(body)
         }
+        // A request's own 60 s default must not cut a patient call short.
+        if patient { r.timeoutInterval = 190 }
         let (data, response) = try await (patient ? patientHTTP : http).send(r)
         guard !closed else { throw MagpieAPIError.disconnected }
         try Task.checkCancellation()
