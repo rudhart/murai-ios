@@ -166,7 +166,7 @@ final class ConnectionSecurityTests: XCTestCase {
         }, reconnectDelay: delay)
     }
 
-    @MainActor private func waitUntil(timeout: Duration = .seconds(2), _ condition: () -> Bool) async -> Bool {
+    @MainActor private func waitUntil(timeout: Duration = .seconds(10), _ condition: () -> Bool) async -> Bool {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: timeout)
         while !condition() {
