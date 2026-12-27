@@ -55,6 +55,9 @@ struct ManageLine: Identifiable, Sendable {
     var symbol: String? = nil
     var operation: ManageCommand? = nil
     var isAccount = false
+    var exposed: Bool? = nil
+    var context: Int? = nil
+    var modelTest: String? = nil
 
     func displayTitle(hideAccounts: Bool) -> String {
         isAccount ? MRAccounts.label(title, hidden: hideAccounts)
@@ -100,7 +103,26 @@ enum ManageCatalog {
     static let modelBlock = "Model catalog"
 
     /// A line for the user about an accepted change, when its reply says more than "done".
-    static func outcome(of op: ManageCommand, _ reply: MagpieJSON) -> String? { nil }
+    static func outcome(of op: ManageCommand, _ reply: MagpieJSON) -> String? {
+        guard op.path == "/api/provider/models" else { return nil }
+        var parts: [String] = []
+        if let count = reply["count"].intValue, count >= 0 {
+            parts.append(count == 1 ? "1 model." : "\(count) models.")
+        }
+        let change = reply["change"]
+        let added = strings(change["added"]).count
+        if added > 0 { parts.append("\(added) new.") }
+        let removed = strings(change["removed"]).count
+        if removed > 0 { parts.append("\(removed) no longer listed.") }
+        let dropped = strings(reply["dropped"]).compactMap { MagpieAPIError.sanitizedServerError($0) }
+        if !dropped.isEmpty {
+            let shown = dropped.prefix(5).joined(separator: ", ")
+            let extra = dropped.count - 5
+            let names = extra > 0 ? "\(shown), and \(extra) more" : shown
+            parts.append("Removed from your picks: \(names).")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
 
     enum Failure: Error { case invalid, server(String?) }
 
@@ -210,8 +232,17 @@ enum ManageCatalog {
         let availability = off ? "Resume provider" : "Pause provider"
         e.commands = [command(availability, off ? "Models from \(title) will be available to agents again." : "\(title) will stop serving agents. Magpie may move affected agents to another provider.", "/api/provider/" + (off ? "on" : "off"), ["id": .string(id)], caution: !off)]
         if !off {
+            e.commands.insert(ManageCommand(
+                label: "Fetch models",
+                effect: "Magpie asks \(title) for its current model list. Picked models that are no longer listed are removed.",
+                path: "/api/provider/models",
+                arguments: ["id": .string(id)],
+                caution: false,
+                patient: true
+            ), at: 0)
             e.commands.append(command("Pause for one hour", "Magpie will temporarily take \(title) out of the pool. Affected agents may be reassigned.", "/api/provider/off", ["id":.string(id),"hours":.number(1)], caution: true))
         }
+        let providerModelTest = MagpieAPIError.sanitizedServerError(p["modelTest"].stringValue)
         let a = p["account"]
         let agent = val(a,"agent")
         let members = rows(a,"logins").enumerated().compactMap { i, login -> ManageLine? in
@@ -238,9 +269,14 @@ enum ManageCatalog {
         let modelLines = models.compactMap { m -> ManageLine? in
             let code = val(m,"id"); guard !code.isEmpty else { return nil }
             let name = label(m,["name"],code)
-            var tags = [m["on"].boolValue == true ? "Exposed" : "Not exposed"]
-            if let n = m["context"].intValue, n > 0 { tags.append("\(n.formatted()) context") }
-            return .init(id:code, title:name, detail:tags.joined(separator:" · "), operation: command("Rename model", "Set the display name for \(code) on \(title). Agent model lists will use this name.", "/api/provider/name", ["id":.string(id),"model":.string(code)], input:"modelName"))
+            let isExposed = m["on"].boolValue == true
+            let contextSize = m["context"].intValue.flatMap { $0 > 0 ? $0 : nil }
+            let testReason = MagpieAPIError.sanitizedServerError(m["modelTest"].stringValue) ?? providerModelTest
+            var tags = [isExposed ? "Exposed" : "Not exposed"]
+            if let n = contextSize { tags.append("\(n.formatted()) context") }
+            return .init(id:code, title:name, detail:tags.joined(separator:" · "),
+                         operation: command("Rename model", "Set the display name for \(code) on \(title). Agent model lists will use this name.", "/api/provider/name", ["id":.string(id),"model":.string(code)], input:"modelName"),
+                         exposed:isExposed, context:contextSize, modelTest:testReason)
         }
         if !modelLines.isEmpty { e.blocks.append(block(modelBlock, modelLines)) }
         return e

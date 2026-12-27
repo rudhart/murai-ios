@@ -44,6 +44,14 @@ private final class TestConsole: URLProtocol {
         case ("GET", "/api/usage/quotas"):
             headers["X-Magpie-Reading"] = "1"
             body = "[]"
+        case ("POST", "/api/provider/models"):
+            let hasSession = request.value(forHTTPHeaderField: "Cookie")?.contains("magpie_web_80=test-only") == true
+            body = hasSession ? #"{"count":3,"change":{"added":["m3"],"removed":[]}}"# : "{}"
+            if !hasSession { status = 401 }
+        case ("GET", "/api/model-speeds"):
+            let hasSession = request.value(forHTTPHeaderField: "Cookie")?.contains("magpie_web_80=test-only") == true
+            body = hasSession ? #"{"acme/m1":{"ttft":900,"tps":120.5,"n":14}}"# : "{}"
+            if !hasSession { status = 401 }
         case ("GET", "/api/timeout"):
             client?.urlProtocol(self, didFailWithError: URLError(.timedOut)); return
         case ("GET", "/api/tls"):
@@ -300,6 +308,17 @@ final class MagpieContractTests: XCTestCase {
         let upstream = try entry(#"{"model":"m","provider":"p","status":503,"upstream_status":429,"handed_on":true,"tries":2,"err":"rate limit\nretry later"}"#)
         XCTAssertEqual(upstream.explanation, "HTTP 503 (upstream 429) · handed to next provider · 2 attempts: rate limit\nretry later")
         XCTAssertEqual(upstream.listExplanation, "HTTP 503 (upstream 429) · handed to next provider · 2 attempts: rate limit retry later")
+    }
+
+    func testPatientPostAndModelSpeedsUseAuthenticatedSession() async throws {
+        let client = try api()
+        let fetched = try await client.post("/api/provider/models", body: .object(["id": .string("acme")]), patient: true)
+        XCTAssertEqual(fetched["count"].intValue, 3)
+
+        let speeds = try await client.get("/api/model-speeds")
+        XCTAssertEqual(speeds["acme/m1"]["ttft"].intValue, 900)
+        XCTAssertEqual(speeds["acme/m1"]["n"].intValue, 14)
+        await client.disconnect()
     }
 
 }

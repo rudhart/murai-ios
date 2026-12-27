@@ -15,7 +15,7 @@ Credentials are never placed in request URLs. Cookies stay in memory in a single
 
 The client accepts successful JSON or 204 and treats an HTML reverse-proxy login page as an error. Arbitrary server response bodies and server-returned URLs are not shown in error messages. No custom certificates, client certificates, proxy login flows, session-cookie import, or browser impersonation are implemented. Timeout, network/offline and trust failures are mapped to safe error categories without exposing raw server text.
 
-JSON responses have a 16 MiB per-request cap. Connection requests time out after 20 seconds of inactivity or 45 seconds total. Request a small session limit and paginate the request ledger. A timed-out mutation is **not automatically replayed**: refresh first, because the server may have committed it. In particular, plugin work can continue on the server after the mobile connection is gone.
+JSON responses have a 16 MiB per-request cap. Standard requests time out after 20 seconds of inactivity or 45 seconds total. Calls marked `patient`—where Magpie itself waits on an upstream vendor (`POST /api/provider/models` and `POST /api/provider/test`)—use a separate 190-second request and resource limit; every other call keeps the 20/45-second timeout. Request a small session limit and paginate the request ledger. A timed-out mutation is **not automatically replayed**: refresh first, because the server may have committed it. In particular, plugin work can continue on the server after the mobile connection is gone.
 
 ## Read freshness and coverage
 
@@ -24,4 +24,17 @@ JSON responses have a 16 MiB per-request cap. Connection requests time out after
 - Session listing uses the server's limit-only API, progressively requesting a larger bounded prefix (60 per selection, up to 600 displayed). Stable IDs are merged for retained rows; it does not invent a server cursor. The app labels read failures and searches only loaded sessions.
 - Routing's no-query `GET /api/gateway/trace` reads the recent retained trace, while `GET /api/groups` reads configuration separately. Malformed traces are unavailable, readable subsets are partial with counts of known responses, and stale traces do not drive live animation. See [QA](QA.md) for exact polling and state checks.
 
-The API contract above is verified from upstream source, not from a running private Magpie instance. Compatibility with an older server or an intervening sign-in gateway should be checked against that server. No real credentials are bundled or required for the fixture-based tests.
+## Provider models and routing groups (build 9)
+
+These endpoints match Magpie v0.1.6530:
+
+- `POST /api/provider/models` `{id}`: asks Magpie to fetch the vendor's current model list (up to 30 seconds on the server; sent with the 190-second `patient` timeout). Replies with `{count, dropped?, change?: {added, removed}, provider}`. Picked models that the vendor no longer lists are removed from the provider's picks (`dropped`), so this action uses the standard review sheet (non-destructive) and reloads provider state afterward. Unavailable when a provider is paused (`off: true`).
+- `POST /api/provider/test` `{id, test: ["<model>"], account?}`: asks Magpie to send one tiny real request to a single model (`patient` 190-second timeout; the server allows up to 3 minutes per call). Replies with `{results: [{ok, ms, status?, protocol, model, error?, queued?, unserved?}]}`. `ms` is how long the model took to answer, not a network ping. It does not mutate server configuration and is sent one model per request (at most 3 concurrent in a batch). Providers with `off: true` or a `modelTest` string cannot be tested one by one.
+- `GET /api/model-speeds`: returns `{"<provider>/<model>": {ttft?, tps?, n}}` measured over the last 7 days of real traffic. Models without recent traffic are absent; if this read fails, weekly speed lines are omitted without hiding the model catalog.
+- `POST /api/groups/save`: replaces the entire group configuration at the top level (`{id, name, members, routing, pick?, ...}`). Any omitted configuration field is erased on the server, so edits preserve unknown configuration fields untouched while stripping derived server display fields and excluding pattern-matched members (`matched`). New groups always send an explicit non-colliding `id` (never starting with the reserved `auto-` prefix). Before posting, the client re-reads `GET /api/groups` and aborts if the group changed, disappeared, or the chosen new `id` is already taken.
+- `POST /api/groups/delete` `{id}`: deletes a manual group or hides an `auto: true` group found by Magpie. Refused by the server if another group contains it.
+- `POST /api/groups/refind` `{id}`: available when `refind: true`; returns an edited automatic group back to Magpie.
+- `POST /api/groups/history` `{id}`: read-only POST returning `{versions: [{v, at, kind, from?, group}]}`, oldest first (possibly empty). `id` **must be at the top level** of the request body (not nested under `"group"`).
+- `POST /api/groups/restore` `{id, version}`: restores an earlier group version by saving it as a new version so the restore itself can be undone.
+
+The API contract above is verified from upstream source and pinned v0.1.6530 contract notes; compatibility with an older server or an intervening sign-in gateway should be checked against that server. No real credentials are bundled or required for the fixture-based tests.
