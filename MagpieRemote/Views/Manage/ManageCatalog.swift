@@ -43,6 +43,10 @@ struct ManageCommand: Identifiable, Equatable, Sendable {
     var arguments: [String: MagpieJSON]
     var input: String? = nil
     var caution = false
+    /// Allows the minutes a slow server action needs.
+    var patient = false
+    /// Checked against the server right before sending; a mismatch sends nothing.
+    var expects: GroupBaseline? = nil
 }
 struct ManageLine: Identifiable, Sendable {
     var id: String
@@ -93,6 +97,11 @@ struct ManageEntry: Identifiable, Sendable {
     }
 }
 enum ManageCatalog {
+    static let modelBlock = "Model catalog"
+
+    /// A line for the user about an accepted change, when its reply says more than "done".
+    static func outcome(of op: ManageCommand, _ reply: MagpieJSON) -> String? { nil }
+
     enum Failure: Error { case invalid, server(String?) }
 
     static func mutationFailureMessage(for error: Error) -> String {
@@ -233,7 +242,7 @@ enum ManageCatalog {
             if let n = m["context"].intValue, n > 0 { tags.append("\(n.formatted()) context") }
             return .init(id:code, title:name, detail:tags.joined(separator:" · "), operation: command("Rename model", "Set the display name for \(code) on \(title). Agent model lists will use this name.", "/api/provider/name", ["id":.string(id),"model":.string(code)], input:"modelName"))
         }
-        if !modelLines.isEmpty { e.blocks.append(block("Model catalog", modelLines)) }
+        if !modelLines.isEmpty { e.blocks.append(block(modelBlock, modelLines)) }
         return e
     }
     private static func group(_ g: MagpieJSON, _ id: String) -> ManageEntry {

@@ -48,7 +48,7 @@ struct ManageView: View {
 }
 
 @MainActor
-private final class ManageStore: ObservableObject {
+final class ManageStore: ObservableObject {
     struct Notice: Identifiable { let id = UUID(); let title: String; let text: String }
     @Published private(set) var entries: [ManageEntry] = []
     @Published private(set) var loading = false
@@ -56,6 +56,8 @@ private final class ManageStore: ObservableObject {
     @Published private(set) var performing = false
     @Published private(set) var problem: String?
     @Published var notice: Notice?
+    /// The last command the server accepted, so an editor knows it can close.
+    @Published private(set) var completed: UUID?
     private var ticket = UUID()
     // The screen outlives the lock, so its rows may predate the change. A
     // problem disables every action until the next successful load.
@@ -89,13 +91,17 @@ private final class ManageStore: ObservableObject {
         }
         performing = true
         defer { performing = false }
+        var note: String?
         do {
+            if let expected = op.expects { try await expected.verify(api) }
             guard active.target(for: api) == target, !privacy.locked else { return }
-            let result = try await api.post(op.path, body:.object(body))
+            let result = try await api.post(op.path, body:.object(body), patient:op.patient)
             guard active.api === api else { return }
             if let issue = result["error"].stringValue, !issue.isEmpty {
                 throw ManageCatalog.Failure.server(issue)
             }
+            note = ManageCatalog.outcome(of:op,result)
+            completed = op.id
         } catch {
             guard active.api === api else { return }
             guard !privacy.locked else { problem = Self.lockedMidChange; return }
@@ -108,6 +114,8 @@ private final class ManageStore: ObservableObject {
         guard active.api === api, !privacy.locked else { return }
         if problem != nil {
             notice = .init(title:"Refresh needed",text:"The server accepted the change, but its latest state couldn’t be loaded. Pull to refresh instead of repeating the change.")
+        } else if let note {
+            notice = .init(title:op.label,text:note)
         } else {
             UIAccessibility.post(notification:.announcement, argument:"Updated server state.")
         }
@@ -158,6 +166,12 @@ struct ManageListView: View {
         }.privacySensitive()
         .listStyle(.insetGrouped).scrollContentBackground(.hidden).background(MRTheme.canvas)
         .navigationTitle(area.title)
+        .toolbar {
+            if area == .groups {
+                NavigationLink { GroupEditor(store:store, recordID:nil) } label: { Image(systemName:"plus") }
+                    .accessibilityLabel("New routing group").disabled(!store.loaded || store.problem != nil)
+            }
+        }
         .searchable(text:$query,prompt:"Filter \(area.title.lowercased())")
         .task { if !store.loaded { await store.load() } }
         .refreshable { await store.load() }
@@ -188,6 +202,12 @@ private struct ManageDetail: View {
                 if let issue = store.problem {
                     Section { Label(issue,systemImage:"exclamationmark.circle").font(.footnote).foregroundStyle(.secondary) }
                 }
+                if store.area == .groups {
+                    Section {
+                        NavigationLink("Edit members and strategy") { GroupEditor(store:store, recordID:recordID) }
+                        NavigationLink("Version history") { GroupHistoryView(store:store, recordID:recordID) }
+                    }.listRowBackground(MRTheme.surface).disabled(store.problem != nil)
+                }
                 if !entry.commands.isEmpty {
                     Section("Actions") { ForEach(entry.commands) { op in
                         Button(op.label) { if !locked { pending = op } }.disabled(store.problem != nil || store.performing || store.loading)
@@ -195,7 +215,10 @@ private struct ManageDetail: View {
                 }
                 if !entry.blocks.isEmpty {
                     Section("Details") { ForEach(entry.blocks) { group in
-                        NavigationLink { ManageLinesView(store:store, recordID:recordID, blockID:group.id) } label: {
+                        NavigationLink {
+                            if group.id == ManageCatalog.modelBlock { ProviderModelsView(store:store, recordID:recordID) }
+                            else { ManageLinesView(store:store, recordID:recordID, blockID:group.id) }
+                        } label: {
                             LabeledContent(MRAccounts.text(group.title, hidden: hideAccounts), value:group.lines.count.formatted())
                         }
                     } }.listRowBackground(MRTheme.surface)
@@ -264,7 +287,7 @@ private struct ManageLinesView: View {
     }
 }
 
-private struct ManageActions: ViewModifier {
+struct ManageActions: ViewModifier {
     @ObservedObject var store: ManageStore
     @Binding var pending: ManageCommand?
     @EnvironmentObject private var connection: ConnectionStore

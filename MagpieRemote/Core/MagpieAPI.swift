@@ -129,7 +129,7 @@ private final class MagpieHTTP: NSObject, URLSessionDataDelegate, @unchecked Sen
     private var flights: [Int: Flight] = [:]
     private var session: URLSession!
 
-    init(protocolClasses: [AnyClass]?) {
+    init(protocolClasses: [AnyClass]?, idle: TimeInterval = 20, total: TimeInterval = 45) {
         super.init()
         let configuration = URLSessionConfiguration.ephemeral
         configuration.urlCache = nil
@@ -137,8 +137,8 @@ private final class MagpieHTTP: NSObject, URLSessionDataDelegate, @unchecked Sen
         configuration.urlCredentialStorage = nil
         configuration.httpShouldSetCookies = false
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-        configuration.timeoutIntervalForRequest = 20
-        configuration.timeoutIntervalForResource = 45
+        configuration.timeoutIntervalForRequest = idle
+        configuration.timeoutIntervalForResource = total
         configuration.httpMaximumConnectionsPerHost = 4
         if let protocolClasses { configuration.protocolClasses = protocolClasses }
         let queue = OperationQueue()
@@ -207,6 +207,8 @@ actor MagpieAPI {
     private let baseURL: URL
     private var webKey: String
     private let http: MagpieHTTP
+    /// For answers the server itself waits minutes for: a model test or a list fetch.
+    private let patientHTTP: MagpieHTTP
     private var cookie: String?
     private var closed = false
     private var signingIn: Task<String?, Error>?
@@ -215,9 +217,10 @@ actor MagpieAPI {
         self.baseURL = baseURL
         self.webKey = webKey
         self.http = MagpieHTTP(protocolClasses: protocolClasses)
+        self.patientHTTP = MagpieHTTP(protocolClasses: protocolClasses, idle: 190, total: 190)
     }
 
-    deinit { http.invalidate() }
+    deinit { http.invalidate(); patientHTTP.invalidate() }
 
     /// Strictly permit cleartext only when the device is connecting to itself.
     static func isPermittedBase(_ url: URL) -> Bool {
@@ -295,12 +298,12 @@ actor MagpieAPI {
 
     /// Mutations are sent at most once. A timeout is not proof the server did
     /// nothing; callers should reload state, not retry a mutation automatically.
-    func post(_ path: String, body: MagpieJSON = .object([:])) async throws -> MagpieJSON {
-        let response = try await perform(path, query: [], method: "POST", body: body)
+    func post(_ path: String, body: MagpieJSON = .object([:]), patient: Bool = false) async throws -> MagpieJSON {
+        let response = try await perform(path, query: [], method: "POST", body: body, patient: patient)
         return response.value
     }
 
-    private func perform(_ path: String, query: [URLQueryItem], method: String, body: MagpieJSON?) async throws -> MagpieRead {
+    private func perform(_ path: String, query: [URLQueryItem], method: String, body: MagpieJSON?, patient: Bool = false) async throws -> MagpieRead {
         let address = try url(path, query: query)
         let cleanPath = path.hasPrefix("/") ? String(path.dropFirst()) : path
         guard cleanPath.hasPrefix("api/") else { throw MagpieAPIError.invalidRoute }
@@ -314,7 +317,7 @@ actor MagpieAPI {
             r.setValue("application/json", forHTTPHeaderField: "Content-Type")
             r.httpBody = try JSONEncoder().encode(body)
         }
-        let (data, response) = try await http.send(r)
+        let (data, response) = try await (patient ? patientHTTP : http).send(r)
         guard !closed else { throw MagpieAPIError.disconnected }
         try Task.checkCancellation()
         guard (200..<300).contains(response.statusCode) else {
@@ -344,5 +347,6 @@ actor MagpieAPI {
         webKey = ""
         cookie = nil
         http.invalidate()
+        patientHTTP.invalidate()
     }
 }
