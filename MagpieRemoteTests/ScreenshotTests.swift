@@ -18,7 +18,7 @@ private final class ScreenshotConsole: URLProtocol {
 
     override func startLoading() {
         guard let url = request.url, url.host == "example.com" || url.host == "fallback.example.com",
-              request.httpMethod == "GET", let body = Self.responseBody(url),
+              request.httpMethod == "GET" || url.path == "/api/groups/history", let body = Self.responseBody(url),
               let reply = HTTPURLResponse(url:url,statusCode:200,httpVersion:"HTTP/1.1",
                                           headerFields:["Content-Type":"application/json"]) else {
             client?.urlProtocol(self,didFailWithError:URLError(.unsupportedURL))
@@ -52,6 +52,35 @@ private final class ScreenshotConsole: URLProtocol {
                         {"spec":"tinta","name":"Tinta","version":"2.0.1","off":true},
                         {"spec":"lentera","name":"Lentera","version":"1.2.3"}]}
             """#
+        case "/api/groups":
+            return #"""
+            {"groups":[
+              {"id":"menulis","name":"Menulis","routing":"order","members":["awan/embun-2","langit/senja-1:high","cerah/pagi-mini"],"ready":true,
+               "memberInfo":[{"id":"awan/embun-2","ready":true,"provider":"awan","name":"Awan","model":"embun-2"},
+                             {"id":"langit/senja-1:high","ready":true,"provider":"langit","name":"Langit","model":"senja-1","effort":"high"},
+                             {"id":"cerah/pagi-mini","ready":false,"provider":"cerah","name":"Cerah","model":"pagi-mini","providerOff":true}]},
+              {"id":"auto-embun-2","name":"Embun 2","auto":true,"members":["awan/embun-2"],"ready":true,
+               "memberInfo":[{"id":"awan/embun-2","ready":true,"provider":"awan","name":"Awan","model":"embun-2"}]}],
+             "models":[{"id":"awan/embun-2","name":"Embun 2","provider":"awan","providerName":"Awan"},
+                       {"id":"langit/senja-1","name":"Senja 1","provider":"langit","providerName":"Langit"},
+                       {"id":"cerah/pagi-mini","name":"Pagi Mini","provider":"cerah","providerName":"Cerah"}]}
+            """#
+        case "/api/groups/history":
+            return #"""
+            {"versions":[
+              {"v":1,"at":"2026-06-01T08:00:00Z","kind":"created","group":{"id":"menulis","name":"Menulis","members":["awan/embun-2"]}},
+              {"v":2,"at":"2026-06-03T09:30:00Z","kind":"changed","group":{"id":"menulis","name":"Menulis","routing":"order","members":["awan/embun-2","langit/senja-1:high"]}},
+              {"v":3,"at":"2026-06-05T07:45:00Z","kind":"changed","group":{"id":"menulis","name":"Menulis","routing":"order","members":["awan/embun-2","langit/senja-1:high","cerah/pagi-mini"]}}]}
+            """#
+        case "/api/providers":
+            return #"""
+            {"providers":[{"id":"awan","name":"Awan","models":[
+              {"id":"embun-2","name":"Embun 2","on":true,"context":200000},
+              {"id":"embun-mini","name":"Embun Mini","on":true,"context":128000},
+              {"id":"embun-1","name":"Embun 1","on":false,"context":64000}]}]}
+            """#
+        case "/api/model-speeds":
+            return #"{"awan/embun-2":{"ttft":1140,"tps":234.2,"n":205},"awan/embun-mini":{"ttft":420,"tps":310.5,"n":48}}"#
         default: return nil
         }
     }
@@ -192,6 +221,45 @@ final class ScreenshotTests: XCTestCase {
             let plugins = try await ManageCatalog.read(api,area:.plugins)
             XCTAssertEqual(plugins.map(\.title),["Atlas","Tinta","Lentera"])
             return NavigationStack { ManageListView(area:.plugins,api:api) }
+        }
+    }
+
+    @MainActor private func groups(_ api: MagpieAPI) async throws -> ManageStore {
+        let store = ManageStore(.groups,api:api)
+        await store.load()
+        XCTAssertNil(store.problem)
+        XCTAssertEqual(store.entries.map(\.id),["menulis","auto-embun-2"])
+        return store
+    }
+
+    @MainActor func testGroupEditor() async throws {
+        try await capture("Group-editor",waitingFor:"/api/groups") { api in
+            let store = try await groups(api)
+            return NavigationStack { GroupEditor(store:store,recordID:"menulis") }
+        }
+    }
+
+    @MainActor func testAutomaticGroupEditorDark() async throws {
+        try await capture("Group-editor-automatic",waitingFor:"/api/groups",dark:true) { api in
+            let store = try await groups(api)
+            return NavigationStack { GroupEditor(store:store,recordID:"auto-embun-2") }
+        }
+    }
+
+    @MainActor func testGroupHistory() async throws {
+        try await capture("Group-history",waitingFor:"/api/groups/history") { api in
+            let store = try await groups(api)
+            return NavigationStack { GroupHistoryView(store:store,recordID:"menulis") }
+        }
+    }
+
+    @MainActor func testProviderModels() async throws {
+        try await capture("Provider-models",waitingFor:"/api/model-speeds") { api in
+            let store = ManageStore(.providers,api:api)
+            await store.load()
+            let models = try XCTUnwrap(store.entries.first?.blocks.first { $0.id == ManageCatalog.modelBlock })
+            XCTAssertEqual(models.lines.map(\.id),["embun-2","embun-mini","embun-1"])
+            return NavigationStack { ProviderModelsView(store:store,recordID:"awan") }
         }
     }
 
