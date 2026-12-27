@@ -18,12 +18,14 @@ For a phone or tablet, use a reachable **HTTPS** URL with a certificate trusted 
 
 | Screen | What you can do |
 | --- | --- |
-| Overview | Compare token, request, cost and cache-read totals for today, 7 days and 30 days; review gateway-only request, error, token and estimated cost totals, reported connection/reading status and incomplete-data warnings; open provider quotas and the matching ledger. |
-| Routing | In Indonesian: recent requests as moving threads from each client through Magpie to each provider, the path from client through Magpie to the account that answered, with duration, tokens and cost, failed attempts in order, unused candidates folded into one row, a compact history with details on tap, stale/partial indicators, and a separate configured-groups view. |
+| Overview | Compare token, request, cost and cache-read totals for today, 7 days and 30 days; see tokens per hour or day and what routing groups saved in 30 days; review gateway-only request, error, token and estimated cost totals, reported connection/reading status and incomplete-data warnings; open provider quotas (plan, why a provider could not be read, expiring credit, last check-in) and the matching ledger. |
+| Routing | Recent requests as moving threads from each client through Magpie to each provider, the path from client through Magpie to the account that answered, with duration, tokens and cost, failed attempts in order, unused candidates folded into one row, a compact history with details on tap, stale/partial indicators, and a separate configured-groups view. |
 | Usage | Page through the request ledger, choose gateway-only or all sources, filter to failures, and open individual records with plain-text failure reasons, retry counts, hand-off state, and Magpie check indicators. Missing metrics stay missing, and partial/stale readings are labeled. |
 | Sessions | Search loaded titles/agents, load older sessions in bounded increments, and explicitly open paged user/assistant transcripts. Tool traces are not displayed. |
 | Manage | Inspect providers, accounts, masked or named API keys, model catalogs (fetch lists, view 7-day speeds, and test models), routing groups (create, edit, test members, and restore versions), host agents, installed plugins (short names without host paths or origins), and discovery settings. Available actions depend on the selected item and the server. |
 | Preferences | Follow system appearance or choose light/dark; control the app-switcher cover; opt in/out of device authentication; hide account names on screen; switch or forget saved connections. |
+
+The app follows the iPhone language: Indonesian or English, with English for every other language. iOS also offers a per-app choice under **Settings → Apps → Magpie Remote → Language**. Text that comes from the server stays as the server sent it. New text needs an Indonesian entry in `Localizable.xcstrings`; the test workflow fails without one.
 
 The original Magpie logo sits at the center of the root navigation bar, with a compact Magpie name capsule beneath it. Its tail feathers sway gently while the silhouette floats, with adaptive monochrome appearance. The motion is decorative, local, and pauses outside the active root screen or when Reduce Motion is enabled. [Artwork and attribution](docs/art/README.md).
 
@@ -38,7 +40,7 @@ The iPhone uses a minimal icon-only dock with three choices: Home (Overview), th
 
 ## Verify
 
-Once the source is placed in a private GitHub repository, the manual **iOS build and offline tests** workflow is available under Actions. It uses a macOS Xcode runner to build and test the shared iOS Simulator scheme without developer signing, private server credentials, or deployment. It never starts automatically. The workflow is included but has not been run; the owner can dispatch it when ready.
+Once the source is placed in a private GitHub repository, the manual **iOS build and offline tests** workflow is available under Actions. It uses a macOS Xcode runner to build and test the shared iOS Simulator scheme without developer signing, private server credentials, or deployment. It never starts automatically. The latest result is in [QA](docs/QA.md).
 
 Run **Product → Test (⌘U)** on a disposable iOS Simulator with no private profiles saved, or use `scripts/test-ios.sh SIMULATOR_UDID`. The included XCTest fixtures intercept requests locally; they need neither a private server nor real credentials. Full build, device, accessibility, live compatibility, and release checks are listed in [QA](docs/QA.md).
 
