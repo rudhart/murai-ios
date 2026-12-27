@@ -1,11 +1,13 @@
 import SwiftUI
 
-/// Who sent the recent requests and which provider handled each one last,
+/// Who sent the recent requests and which provider and model took each one last,
 /// counted from the trace the screen already holds.
 struct RoutingFlow: Equatable {
     struct Node: Identifiable, Equatable {
         let id: Int
         let name: String
+        /// The key or computer behind a client, or a provider's model.
+        let note: String
         let count: Int
         let live: Bool
     }
@@ -15,12 +17,12 @@ struct RoutingFlow: Equatable {
     let active: Int
 
     init(_ routes: [RoutingDecision]) {
-        var from: [(String, Bool)] = []
-        var to: [(String, Bool)] = []
+        var from: [([String], Bool)] = []
+        var to: [([String], Bool)] = []
         for route in routes {
-            from.append((route.client,!route.finished))
+            from.append(([route.client,route.origins.first ?? ""],!route.finished))
             // A request still choosing, or never tried, has no provider yet.
-            if let last = route.outcomes.last { to.append((last.provider,route.phase == .active)) }
+            if let last = route.outcomes.last { to.append(([last.provider,last.model],route.phase == .active)) }
         }
         clients = Self.nodes(from)
         providers = Self.nodes(to)
@@ -28,23 +30,23 @@ struct RoutingFlow: Equatable {
         active = routes.filter { !$0.finished }.count
     }
 
-    /// Four rows at most; the last one stands for everybody else.
-    private static func nodes(_ seen: [(String, Bool)]) -> [Node] {
-        var counts: [String:Int] = [:]
-        var live = Set<String>()
+    /// Six rows at most; the last one stands for everybody else.
+    private static func nodes(_ seen: [([String], Bool)]) -> [Node] {
+        var counts: [[String]:Int] = [:]
+        var live = Set<[String]>()
         for (name, busy) in seen {
             counts[name, default:0] += 1
             if busy { live.insert(name) }
         }
-        let ranked = counts.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }
-        let shown = ranked.count > 4 ? 3 : ranked.count
+        let ranked = counts.sorted { $0.value == $1.value ? $0.key.lexicographicallyPrecedes($1.key) : $0.value > $1.value }
+        let shown = ranked.count > 6 ? 5 : ranked.count
         var rows: [Node] = []
         for (index, item) in ranked.prefix(shown).enumerated() {
-            rows.append(Node(id:index,name:item.key,count:item.value,live:live.contains(item.key)))
+            rows.append(Node(id:index,name:item.key[0],note:item.key[1],count:item.value,live:live.contains(item.key)))
         }
         let rest = ranked.dropFirst(shown)
         if !rest.isEmpty {
-            rows.append(Node(id:shown,name:String(localized: "\(rest.count) more"),count:rest.reduce(0) { $0 + $1.value },
+            rows.append(Node(id:shown,name:String(localized: "\(rest.count) more"),note:"",count:rest.reduce(0) { $0 + $1.value },
                              live:rest.contains { live.contains($0.key) }))
         }
         return rows
@@ -82,9 +84,9 @@ struct RoutingFlowCard: View {
 
     private var map: some View {
         HStack(spacing:8) {
-            column(flow.clients,.trailing).frame(width:76)
+            column(flow.clients,.trailing).frame(width:88)
             FlowThreads(flow:flow,rowHeight:rowHeight,fresh:fresh)
-            column(flow.providers,.leading).frame(width:84)
+            column(flow.providers,.leading).frame(width:112)
         }.frame(height:height)
     }
 
@@ -100,16 +102,25 @@ struct RoutingFlowCard: View {
         VStack(alignment:side,spacing:0) {
             ForEach(nodes) { node in
                 VStack(alignment:side,spacing:1) {
-                    Text(MRAccounts.text(node.name,hidden:hideAccounts)).font(.caption.weight(.medium)).lineLimit(1)
-                    Text(node.count.formatted()).font(.caption2.monospacedDigit())
-                        .foregroundStyle(side == .leading ? RoutingColors.wire : Color.secondary)
-                }.frame(maxWidth:.infinity,alignment:Alignment(horizontal:side,vertical:.center)).frame(height:rowHeight)
+                    HStack(spacing:4) {
+                        Text(MRAccounts.text(node.name,hidden:hideAccounts)).font(.caption.weight(.semibold))
+                        Text(node.count.formatted()).font(.caption2.monospacedDigit()).layoutPriority(1)
+                            .foregroundStyle(side == .leading ? RoutingColors.wire : Color.secondary)
+                    }
+                    if !node.note.isEmpty {
+                        Text(MRAccounts.text(node.note,hidden:hideAccounts)).font(.caption2).foregroundStyle(.secondary)
+                            .minimumScaleFactor(0.85).truncationMode(.middle)
+                    }
+                }.frame(maxWidth:.infinity,alignment:Alignment(horizontal:side,vertical:.center)).lineLimit(1).frame(height:rowHeight)
             }
         }
     }
 
     private func list(_ nodes: [RoutingFlow.Node]) -> String {
-        nodes.map { "\(MRAccounts.text($0.name,hidden:hideAccounts)) \($0.count.formatted())" }.joined(separator:", ")
+        nodes.map { node in
+            let name = [node.name,node.note].filter { !$0.isEmpty }.joined(separator:" ")
+            return "\(MRAccounts.text(name,hidden:hideAccounts)) \(node.count.formatted())"
+        }.joined(separator:", ")
     }
 }
 

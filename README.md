@@ -26,7 +26,7 @@ Native SwiftUI · iOS 17+ · no third-party packages · English and Indonesian
 | Screen | |
 | --- | --- |
 | **Overview** | Tokens, requests, cost and cache reads for today, 7 days and 30 days, a token chart, what routing groups saved in 30 days, the most active models, and provider quotas with plan, expiring credit and last check-in. |
-| **Routing** | Recent requests as moving threads from each client through Magpie to each provider. The request card is **live**: it shows every account the request tried or could go to next, sends **blue dots** out to the one in use and brings **red dots** back with the answer, and says why a conversation stayed or moved. Failed attempts, retries, duration, tokens and cost are one tap away. |
+| **Routing** | Recent requests as moving threads from each client through Magpie to each provider. The request card is **live**: it shows which app asked, through which key and computer, and every provider and model the request tried or could go to next, sends **blue dots** out to the one in use and brings **red dots** back with the answer, and says why a conversation stayed or moved. Failed attempts, retries, duration, tokens and cost are one tap away. |
 | **Usage** | The full request ledger, with filters for failures and source, and a plain-text reason for each failure. |
 | **Sessions** | Read recorded agent conversations and filter the loaded ones by title or agent. |
 | **Manage** | Turn providers, accounts, keys, agents and plugins on or off. Fetch a provider's model list, test one model or all of them, and see how long each took to answer. Create, edit, test and restore routing groups. |

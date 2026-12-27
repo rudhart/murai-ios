@@ -334,11 +334,14 @@ private struct RoutingHistoryRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let title = route.title + (route.answer.map { " → " + $0 } ?? "")
+        let target = route.target
+        let title = route.client + " → " + (target.isEmpty ? route.title : target)
+        let notes = (route.origins + (target.isEmpty ? [] : [route.title])).joined(separator:" · ")
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment:.leading,spacing:4)) : AnyLayout(HStackLayout(spacing:8))
         HStack {
             VStack(alignment:.leading,spacing:5) {
                 Text(MRAccounts.text(title,hidden:hideAccounts)).font(.subheadline.weight(.medium))
+                if !notes.isEmpty { Text(MRAccounts.text(notes,hidden:hideAccounts)).font(.caption).foregroundStyle(.secondary) }
                 layout {
                     let times = [route.start.map { $0.formatted(date:.omitted,time:.standard) },route.ms.map(duration)]
                     let time = times.compactMap { $0 }.joined(separator:" · ")
@@ -395,9 +398,10 @@ private struct RoutingCard: View {
             }
             if let route {
                 RoutingPath(route:route,fresh:fresh,hidden:hideAccounts,all:all.wrappedValue)
-                if !detail && route.seats.count > route.destinations(all:false).count {
+                let places = route.destinations(all:true).count
+                if !detail && places > route.destinations(all:false).count {
                     Button { all.wrappedValue.toggle() } label: {
-                        Text(all.wrappedValue ? "Show fewer destinations" : "Show all \(route.seats.count) destinations")
+                        Text(all.wrappedValue ? "Show fewer destinations" : "Show all \(places) destinations")
                             .font(.caption.weight(.medium)).frame(maxWidth:.infinity,minHeight:44,alignment:.leading)
                             .contentShape(Rectangle())
                     }.buttonStyle(.plain).foregroundStyle(MRTheme.accent)
@@ -444,9 +448,7 @@ private struct RoutingCard: View {
 
     @ViewBuilder private func result(_ route: RoutingDecision) -> some View {
         let group = route.title + (route.strategy.map { " · " + routingStrategy($0) } ?? "")
-        let last = route.outcomes.last
-        let model = route.answer ?? last?.model
-        let target = [last?.provider,model].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator:" · ")
+        let target = route.target
         VStack(alignment:.leading,spacing:5) {
             Text(MRAccounts.text(group,hidden:hideAccounts)).font(.subheadline).foregroundStyle(.secondary)
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment:.leading,spacing:4)) : AnyLayout(HStackLayout())

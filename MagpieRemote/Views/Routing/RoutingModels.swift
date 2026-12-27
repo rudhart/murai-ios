@@ -134,7 +134,12 @@ struct RoutingDecision: Identifiable, Equatable, Sendable {
     let seq: Int?
     let start: Date?
     let clientName, agent, callerKeyName: String?
-    var client: String { clientName ?? agent ?? String(localized: "Client") }
+    /// Who asked: the app first, since one computer or key can carry several.
+    var client: String { agent.flatMap { $0 == "other" ? nil : $0 } ?? callerKeyName ?? clientName ?? String(localized: "Client") }
+    /// The gateway key and computer it came through, when they say more.
+    var origins: [String] {
+        [callerKeyName,clientName].compactMap { $0 }.filter { $0.caseInsensitiveCompare(client) != .orderedSame }
+    }
     let requested, groupID: String?
     let ms, ttft, tokens, out: Int?
     let cost: Double?
@@ -154,12 +159,29 @@ struct RoutingDecision: Identifiable, Equatable, Sendable {
 
     var failedAttemptCount: Int { outcomes.filter(\.failed).count }
 
-    /// Where the request went, then who was next in line, in the server's order.
-    func destinations(all: Bool) -> [RoutingSeat] {
-        guard !all else { return seats }
-        var spare = max(0,4 - seats.filter { $0.attempts > 0 }.count)
-        return seats.filter { seat in
-            if seat.attempts > 0 { return true }
+    /// The provider and model it was sent to last.
+    var target: String {
+        guard let last = outcomes.last else { return answer ?? "" }
+        return [last.provider,answer ?? last.model].filter { !$0.isEmpty }.joined(separator:" · ")
+    }
+
+    /// Each provider and model the request went to or could go to next, in the
+    /// server's order. Accounts that serve the same model there share one entry.
+    func destinations(all: Bool) -> [RoutingDestination] {
+        var groups: [[RoutingSeat]] = []
+        for seat in seats {
+            if let index = groups.firstIndex(where:{ $0[0].label == seat.label && $0[0].model == seat.model }) { groups[index].append(seat) }
+            else { groups.append([seat]) }
+        }
+        let rows = groups.map { group in
+            let tried = outcomes.last { attempt in group.contains { $0.id == attempt.seatID } }
+            let seat = group.first { $0.id == tried?.seatID } ?? group.first { $0.status != .resting } ?? group[0]
+            return RoutingDestination(seat:seat,accounts:group.count,last:tried != nil && tried?.id == outcomes.last?.id)
+        }
+        guard !all else { return rows }
+        var spare = max(0,5 - rows.filter { $0.seat.attempts > 0 }.count)
+        return rows.filter { row in
+            if row.seat.attempts > 0 { return true }
             spare -= 1
             return spare >= 0
         }
@@ -348,10 +370,7 @@ struct RoutingAttemptOutcome: Identifiable, Equatable, Sendable {
     let http: Int?
     let failed: Bool
 
-    func destination(hidden: Bool) -> String {
-        let label = account.isEmpty ? provider : MRAccounts.label(account,hidden:hidden)
-        return MRAccounts.text(label,hidden:hidden)
-    }
+    func destination(hidden: Bool) -> String { routingName(provider,account,hidden) }
 }
 
 struct RoutingSeat: Identifiable, Equatable, Sendable {
@@ -367,9 +386,21 @@ struct RoutingSeat: Identifiable, Equatable, Sendable {
     let attempts: Int
     let icon: String?
 
-    func destination(hidden: Bool) -> String {
-        MRAccounts.text(account.isEmpty ? label : MRAccounts.label(account,hidden:hidden),hidden:hidden)
-    }
+    func destination(hidden: Bool) -> String { routingName(label,account,hidden) }
+}
+
+/// One provider and model, with the account that speaks for it.
+struct RoutingDestination: Identifiable, Equatable {
+    let seat: RoutingSeat
+    let accounts: Int
+    /// The request's latest attempt went here.
+    let last: Bool
+    var id: String { seat.label + "\n" + seat.model }
+}
+
+private func routingName(_ provider: String, _ account: String, _ hidden: Bool) -> String {
+    let name = account.isEmpty ? "" : " (\(MRAccounts.label(account,hidden:hidden)))"
+    return MRAccounts.text(provider + name,hidden:hidden)
 }
 
 /// Current configuration is a separate view, not inferred from old traces.

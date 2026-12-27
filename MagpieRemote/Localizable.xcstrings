@@ -301,6 +301,16 @@
         }
       }
     },
+    "%lld accounts or keys" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld akun atau key"
+          }
+        }
+      }
+    },
     "%lld answered" : {
       "localizations" : {
         "id" : {

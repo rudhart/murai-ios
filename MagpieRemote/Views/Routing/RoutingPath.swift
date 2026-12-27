@@ -60,21 +60,23 @@ struct RoutingPathFrame: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     private var vertical: Bool { typeSize.isAccessibilitySize }
     private var client: String { MRAccounts.text(route.client,hidden:hidden) }
+    private var origin: String { MRAccounts.text(route.origins.joined(separator:" · "),hidden:hidden) }
 
     var body: some View {
         let seats = route.destinations(all:all)
-        let target = seats.firstIndex { $0.id == route.outcomes.last?.seatID } ?? (seats.isEmpty && route.answer != nil ? 0 : nil)
+        let target = seats.firstIndex(where:\.last) ?? (seats.isEmpty && route.answer != nil ? 0 : nil)
+        let source = [client,origin].filter { !$0.isEmpty }.joined(separator:", ")
         let layout = vertical ? AnyLayout(VStackLayout(alignment:.leading,spacing:24)) : AnyLayout(HStackLayout(alignment:.top,spacing:0))
         VStack(alignment:.leading,spacing:26) {
             layout {
-                node(0,client,icon:"desktopcomputer")
-                node(1,"Magpie",icon:nil)
+                node(0,client,note:origin,icon:"desktopcomputer")
+                node(1,"Magpie",note:route.group ?? "",icon:nil)
             }.accessibilityElement(children:.ignore)
-                .accessibilityLabel("From \(client) through Magpie.")
+                .accessibilityLabel("From \(source) through Magpie.")
             VStack(spacing:8) {
                 if seats.isEmpty { waiting }
-                ForEach(Array(seats.enumerated()),id:\.element.id) { index, seat in
-                    row(index,seat,target:index == target)
+                ForEach(Array(seats.enumerated()),id:\.element.id) { index, item in
+                    row(index,item,target:index == target)
                 }
             }.padding(.leading,28)
         }.backgroundPreferenceValue(RoutingNodeBounds.self) { anchors in
@@ -91,7 +93,7 @@ struct RoutingPathFrame: View {
         }
     }
 
-    private func node(_ index: Int, _ title: String, icon: String?) -> some View {
+    private func node(_ index: Int, _ title: String, note: String, icon: String?) -> some View {
         let layout = vertical ? AnyLayout(HStackLayout(spacing:10)) : AnyLayout(VStackLayout(spacing:6))
         return layout {
             ZStack {
@@ -100,7 +102,10 @@ struct RoutingPathFrame: View {
                     Image(systemName:icon).font(.system(size:16,weight:.semibold)).foregroundStyle(RoutingColors.wire)
                 } else { MRSignalMark(edge:26) }
             }.frame(width:36,height:36)
-            Text(title).font(.caption.weight(.semibold)).multilineTextAlignment(vertical ? .leading : .center)
+            VStack(alignment:vertical ? .leading : .center,spacing:1) {
+                Text(title).font(.caption.weight(.semibold))
+                if !note.isEmpty { Text(note).font(.caption2).foregroundStyle(.secondary) }
+            }.multilineTextAlignment(vertical ? .leading : .center)
                 .lineLimit(vertical ? nil : 2).fixedSize(horizontal:false,vertical:true)
         }.frame(maxWidth:.infinity,alignment:vertical ? .leading : .center)
             .anchorPreference(key:RoutingNodeBounds.self,value:.bounds) { [index:$0] }
@@ -116,14 +121,18 @@ struct RoutingPathFrame: View {
             .anchorPreference(key:RoutingNodeBounds.self,value:.bounds) { [2:$0] }
     }
 
-    private func row(_ index: Int, _ seat: RoutingSeat, target: Bool) -> some View {
-        let name = seat.destination(hidden:hidden)
-        let detail = [seat.account.isEmpty ? "" : seat.label,seat.model].filter { !$0.isEmpty }.joined(separator:" · ")
+    private func row(_ index: Int, _ item: RoutingDestination, target: Bool) -> some View {
+        let seat = item.seat
+        let several = item.accounts > 1
+        // Which account it is matters once it was tried, or when it is the only one.
+        let account = several && seat.attempts == 0 ? "" : MRAccounts.label(seat.account,hidden:hidden)
+        let detail = [account,several ? String(localized: "\(item.accounts) accounts or keys") : ""].filter { !$0.isEmpty }.joined(separator:" · ")
         let layout = vertical ? AnyLayout(VStackLayout(alignment:.leading,spacing:6)) : AnyLayout(HStackLayout(spacing:10))
         return layout {
             ProviderLogo(icon:seat.icon,size:28)
             VStack(alignment:.leading,spacing:2) {
-                Text(name).font(.footnote.weight(.semibold))
+                Text(MRAccounts.text(seat.label,hidden:hidden)).font(.footnote.weight(.semibold))
+                if !seat.model.isEmpty { Text(seat.model).font(.caption.weight(.medium)) }
                 if !detail.isEmpty { Text(MRAccounts.text(detail,hidden:hidden)).font(.caption2).foregroundStyle(.secondary) }
             }.lineLimit(vertical ? nil : 1)
             if !vertical { Spacer(minLength:0) }
@@ -169,7 +178,7 @@ struct RoutingPathFrame: View {
     }
 
     /// Drawn 8 pt past its edges, where the rings need room.
-    private func canvas(_ bounds: [Int:CGRect], _ seats: [RoutingSeat], _ target: Int?, _ frame: RoutingMotion.Frame?) -> some View {
+    private func canvas(_ bounds: [Int:CGRect], _ seats: [RoutingDestination], _ target: Int?, _ frame: RoutingMotion.Frame?) -> some View {
         Canvas { context, _ in
             var context = context
             context.translateBy(x:8,y:8)
@@ -177,7 +186,7 @@ struct RoutingPathFrame: View {
         }.padding(-8)
     }
 
-    private func draw(_ context: GraphicsContext, _ bounds: [Int:CGRect], _ seats: [RoutingSeat], _ target: Int?, _ frame: RoutingMotion.Frame?) {
+    private func draw(_ context: GraphicsContext, _ bounds: [Int:CGRect], _ seats: [RoutingDestination], _ target: Int?, _ frame: RoutingMotion.Frame?) {
         guard let from = bounds[0], let hub = bounds[1] else { return }
         let tint = frame?.direction == .reply ? RoutingColors.reply : RoutingColors.wire
         let intensity = frame?.intensity ?? 0
@@ -188,7 +197,7 @@ struct RoutingPathFrame: View {
         for index in 0..<max(1,seats.count) where index != target {
             guard let row = bounds[index + 2] else { continue }
             let wire = RoutingWire(hub:hub,row:row,vertical:vertical)
-            if index < seats.count && seats[index].attempts > 0 { wire.stroke(context,.red.opacity(0.7),0) }
+            if index < seats.count && seats[index].seat.attempts > 0 { wire.stroke(context,.red.opacity(0.7),0) }
             else { spare.addPath(wire.path) }
         }
         // One stroke for them all, so the shared rail isn't painted darker.

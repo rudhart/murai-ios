@@ -32,12 +32,18 @@ final class RoutingModelsTests: XCTestCase {
         XCTAssertEqual(next.merging(try change(#"{"mine":true,"seq":2,"ids":[1],"routes":[{"id":1,"done":false}]}"#)).routes.map(\.id),[1])
         XCTAssertFalse(next.merging(try change(#"{"mine":false}"#)).available)
     }
-    func testDestinationsKeepEveryTryAndTheReasonNamesTheAccount() throws {
-        let order = ["a","b","c","d","e","f"].map { #"{"id":"\#($0)","model":"m","kind":"account","who":"\#($0)@example.com"}"# }.joined(separator:",")
-        let route = try XCTUnwrap(trace(#"{"mine":true,"routes":[{"id":1,"done":true,"status":200,"affinity":{"why":"cache","last":"f","cacheRead":10496},"order":[\#(order)],"tries":[{"id":"f","done":true,"status":200}]}]}"#).routes.first)
-        XCTAssertEqual(route.destinations(all:false).map(\.id),["order-0","order-1","order-2","order-5"])
-        XCTAssertEqual(route.destinations(all:true).count,6)
-        XCTAssertEqual(route.reasonText(hidden:false)?.contains("f@example.com"),true)
+    func testDestinationsAreProviderAndModelAndKeepEveryTry() throws {
+        let order = ["a","b","c","d","e","f","g","h"].map { #"{"id":"\#($0)","name":"P","model":"\#($0 == "h" ? "f" : $0)","kind":"account","who":"\#($0)@example.com"}"# }.joined(separator:",")
+        let route = try XCTUnwrap(trace(#"{"mine":true,"routes":[{"id":1,"done":true,"status":200,"affinity":{"why":"cache","last":"h","cacheRead":10496},"order":[\#(order)],"tries":[{"id":"h","done":true,"status":200}]}]}"#).routes.first)
+        XCTAssertEqual(route.destinations(all:false).map(\.seat.model),["a","b","c","d","f"])
+        // Two accounts serve the same model; the one that answered speaks for both.
+        let used = try XCTUnwrap(route.destinations(all:false).last)
+        XCTAssertEqual(used.accounts,2)
+        XCTAssertEqual(used.seat.account,"h@example.com")
+        XCTAssertTrue(used.last)
+        XCTAssertEqual(route.destinations(all:true).filter(\.last).count,1)
+        XCTAssertEqual(route.destinations(all:true).count,7)
+        XCTAssertEqual(route.reasonText(hidden:false)?.contains("h@example.com"),true)
         XCTAssertEqual(route.reasonText(hidden:true)?.contains("example.com"),false)
     }
     func testMalformedNonemptyTraceIsNotIdle() throws {
@@ -135,7 +141,9 @@ final class RoutingModelsTests: XCTestCase {
         let route = try XCTUnwrap(snapshot.featured)
         XCTAssertNotNil(route.start)
         XCTAssertEqual(route.seq,41)
-        XCTAssertEqual(route.client,"Tablet")
+        XCTAssertEqual(route.client,"Editor")
+        XCTAssertEqual(route.origins,["Tamu","Tablet"])
+        XCTAssertEqual(route.target,"Awan · jawaban")
         XCTAssertEqual(route.agent,"Editor")
         XCTAssertEqual(route.callerKeyName,"Tamu")
         XCTAssertEqual(route.groupID,"g")
@@ -152,8 +160,8 @@ final class RoutingModelsTests: XCTestCase {
         XCTAssertEqual(attempt.ms,795)
         XCTAssertEqual(attempt.served,"versi-baru")
         XCTAssertEqual(attempt.provider,"Awan")
-        XCTAssertEqual(attempt.destination(hidden:true),"d•••i")
-        XCTAssertEqual(attempt.destination(hidden:false),"dewi@example.com")
+        XCTAssertEqual(attempt.destination(hidden:true),"Awan (d•••i)")
+        XCTAssertEqual(attempt.destination(hidden:false),"Awan (dewi@example.com)")
     }
 
     func testMissingMetricsStayNilAndNeverImplySuccess() throws {
@@ -211,7 +219,7 @@ final class RoutingModelsTests: XCTestCase {
         XCTAssertFalse(route.rerouted)
         XCTAssertEqual(route.outcomes.map(\.state),[.failed,.answered])
         XCTAssertEqual(route.answer,"model-2")
-        XCTAssertEqual(route.failures(hidden:true),"D•••i failed → tried D•••i again")
+        XCTAssertEqual(route.failures(hidden:true),"Provider (D•••i) failed → tried Provider (D•••i) again")
         XCTAssertFalse(String(describing:snapshot).contains("private"))
     }
 
@@ -219,17 +227,18 @@ final class RoutingModelsTests: XCTestCase {
         func route(_ id: Int, _ client: String, _ provider: String, done: Bool = true) -> String {
             #"{"id":\#(id),"done":\#(done),"agent":"\#(client)","order":[{"id":"x","name":"Gagal","model":"m"},{"id":"y","name":"\#(provider)","model":"m"}],"tries":[{"id":"x","done":true,"status":429},{"id":"y","done":\#(done)}]}"#
         }
-        let rows = [route(1,"A","P"),route(2,"A","P"),route(3,"B","Q"),route(4,"C","P"),route(5,"D","P"),route(6,"E","Q",done:false),
+        let rows = [route(1,"A","P"),route(2,"A","P"),route(3,"B","Q"),route(4,"C","P"),route(5,"D","P"),route(6,"E","Q",done:false),route(8,"F","P"),route(9,"G","P"),
                     #"{"id":7,"done":false,"agent":"A"}"#]
         let flow = RoutingFlow(try trace(#"{"mine":true,"routes":["# + rows.joined(separator:",") + "]}").routes)
-        XCTAssertEqual(flow.clients.map(\.name),["A","B","C","2 more"])
-        XCTAssertEqual(flow.clients.map(\.count),[3,1,1,2])
-        XCTAssertEqual(flow.clients.map(\.live),[true,false,false,true])
+        XCTAssertEqual(flow.clients.map(\.name),["A","B","C","D","E","2 more"])
+        XCTAssertEqual(flow.clients.map(\.count),[3,1,1,1,1,2])
+        XCTAssertEqual(flow.clients.map(\.live),[true,false,false,false,true,false])
         // The failed first try is not where the request ended up.
         XCTAssertEqual(flow.providers.map(\.name),["P","Q"])
-        XCTAssertEqual(flow.providers.map(\.count),[4,2])
+        XCTAssertEqual(flow.providers.map(\.note),["m","m"])
+        XCTAssertEqual(flow.providers.map(\.count),[6,2])
         XCTAssertEqual(flow.providers.map(\.live),[false,true])
-        XCTAssertEqual(flow.total,7); XCTAssertEqual(flow.active,2)
+        XCTAssertEqual(flow.total,9); XCTAssertEqual(flow.active,2)
     }
     func testStrategyNamesAndReadinessForRouting() {
         XCTAssertEqual(["order","smart","manual","asSent"].map(routingStrategy),
