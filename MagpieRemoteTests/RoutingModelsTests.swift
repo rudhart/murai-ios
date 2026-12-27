@@ -60,21 +60,25 @@ final class RoutingModelsTests: XCTestCase {
     func testCompletedFallbackAndRecentFailureStayVisibleBeyondFirstFour() throws {
         let snapshot = try trace(#"{"mine":true,"routes":[{"id":9,"done":true,"status":200,"order":[{"id":"a","name":"A"},{"id":"b","name":"B"},{"id":"c","name":"C"},{"id":"d","name":"D"},{"id":"e","name":"E"},{"id":"f","name":"F"},{"id":"g","name":"G","model":"g"}],"tries":[{"id":"a","done":true,"status":429,"error":"private upstream body"},{"id":"a","done":true,"status":408},{"id":"e","done":true,"status":503},{"id":"g","model":"g","done":true,"status":200}]}]}"#)
         let decision = try XCTUnwrap(snapshot.routes.first)
-        XCTAssertEqual(decision.visibleSeats(limit:4).compactMap(\.rank),[1,2,3,4,5,7])
+        XCTAssertEqual(decision.unused.compactMap(\.rank),[2,3,4,6])
+        XCTAssertEqual(decision.outcomes.compactMap(\.rank),[1,1,5,7])
+        XCTAssertTrue(decision.rerouted)
+        XCTAssertEqual(decision.answer,"g")
+        XCTAssertEqual(decision.failures(hidden:false),"A gagal (HTTP 429) → A gagal (HTTP 408) → E gagal (HTTP 503) → pindah ke G")
         XCTAssertEqual(decision.seats.last?.status,.answered)
         XCTAssertEqual(decision.seats[0].attempts,2)
         XCTAssertEqual(decision.failedAttemptCount,3)
         XCTAssertEqual(decision.outcomes.map(\.seatID),["order-0","order-0","order-4","order-6"])
         XCTAssertEqual(decision.outcomes.map(\.http),[429,408,503,200])
         XCTAssertEqual(decision.outcomes.map(\.state),[.failed,.failed,.failed,.answered])
-        XCTAssertEqual(decision.visibleSeats(limit:12),decision.seats)
+        XCTAssertEqual(decision.seats.compactMap(\.rank),Array(1...7))
         XCTAssertFalse(String(describing:decision).contains("private upstream body"))
     }
     func testUnmatchedLastAttemptRemainsVisibleWithoutInventingProvider() throws {
         let snapshot = try trace(#"{"mine":true,"routes":[{"id":10,"done":true,"status":200,"order":[{"id":"a"},{"id":"b"},{"id":"c"},{"id":"d"},{"id":"e"}],"tries":[{"id":"other","model":"m","done":true,"status":200}]}]}"#)
         let decision = try XCTUnwrap(snapshot.routes.first)
-        XCTAssertEqual(decision.visibleSeats(limit:4).last?.id,"try-0")
-        XCTAssertEqual(decision.outcomes.last?.provider,"Observed attempt")
+        XCTAssertEqual(decision.seats.last?.id,"try-0")
+        XCTAssertEqual(decision.outcomes.last?.provider,"Provider tak diketahui")
         XCTAssertNil(decision.outcomes.last?.rank)
         XCTAssertEqual(decision.outcomes.last?.state,.answered)
     }
@@ -85,6 +89,111 @@ final class RoutingModelsTests: XCTestCase {
         XCTAssertEqual(snapshot.routes[2].outcomes.last?.state,.finished)
         XCTAssertFalse(snapshot.routes.flatMap(\.outcomes).contains { $0.state == .answered })
     }
+    func testTraceMetricsAndAnswerAreReportedByTheServer() throws {
+        let snapshot = try trace(#"""
+        {"mine":true,"seq":42,"now":"2026-05-01T03:10:10Z","totals":{"requests":97,"rerouted":5,"errors":0},
+         "routes":[{"id":3,"done":true,"seq":41,"time":"2026-05-01T03:10:09.123Z",
+          "agent":"Editor","clientName":"Tablet","callerKeyName":"Tamu","model":"cepat",
+          "group":{"id":"g","name":"Cepat","routing":"smart"},"ms":820,"ttft":96,
+          "tokens":450,"out":120,"cost":0.0023,"priced":true,"served":"jawaban",
+          "order":[{"id":"a","provider":"Awan","who":"dewi@example.com","kind":"account","model":"alias"}],
+          "tries":[{"id":"a","model":"alias","done":true,"ms":795,"served":"versi-baru"}]}]}
+        """#)
+        XCTAssertEqual(snapshot.now,"2026-05-01T03:10:10Z")
+        XCTAssertEqual(snapshot.seq,42)
+        XCTAssertEqual(snapshot.totals?.requests,97)
+        XCTAssertEqual(snapshot.totals?.rerouted,5)
+        XCTAssertEqual(snapshot.totals?.errors,0)
+        let route = try XCTUnwrap(snapshot.featured)
+        XCTAssertNotNil(route.start)
+        XCTAssertEqual(route.seq,41)
+        XCTAssertEqual(route.client,"Tablet")
+        XCTAssertEqual(route.agent,"Editor")
+        XCTAssertEqual(route.callerKeyName,"Tamu")
+        XCTAssertEqual(route.groupID,"g")
+        XCTAssertEqual(route.title,"Cepat")
+        XCTAssertEqual(route.ms,820)
+        XCTAssertEqual(route.ttft,96)
+        XCTAssertEqual(route.tokens,450)
+        XCTAssertEqual(route.out,120)
+        XCTAssertEqual(route.priced,true)
+        XCTAssertEqual(route.cost,0.0023)
+        XCTAssertEqual(route.answer,"jawaban")
+        let attempt = try XCTUnwrap(route.outcomes.last)
+        XCTAssertEqual(attempt.state,.answered)
+        XCTAssertEqual(attempt.ms,795)
+        XCTAssertEqual(attempt.served,"versi-baru")
+        XCTAssertEqual(attempt.provider,"Awan")
+        XCTAssertEqual(attempt.destination(hidden:true),"d•••i")
+        XCTAssertEqual(attempt.destination(hidden:false),"dewi@example.com")
+    }
+
+    func testMissingMetricsStayNilAndNeverImplySuccess() throws {
+        let snapshot = try trace(#"{"mine":true,"routes":[{"id":1,"done":true,"tries":[{"id":"a","done":true}]}]}"#)
+        XCTAssertNil(snapshot.now)
+        XCTAssertNil(snapshot.totals)
+        let route = try XCTUnwrap(snapshot.featured)
+        XCTAssertEqual(route.client,"Klien")
+        XCTAssertNil(route.agent)
+        XCTAssertNil(route.clientName)
+        XCTAssertNil(route.callerKeyName)
+        XCTAssertNil(route.groupID)
+        XCTAssertNil(route.requested)
+        XCTAssertNil(route.ms)
+        XCTAssertNil(route.ttft)
+        XCTAssertNil(route.tokens)
+        XCTAssertNil(route.out)
+        XCTAssertNil(route.priced)
+        XCTAssertNil(route.cost)
+        XCTAssertNil(route.served)
+        XCTAssertNil(route.answer)
+        XCTAssertNil(route.outcomes.first?.served)
+        XCTAssertNil(route.outcomes.first?.ms)
+    }
+
+    func testFeaturedPrefersNewestUnfinishedAndTotalsCanBePartial() throws {
+        let snapshot = try trace(#"""
+        {"mine":true,"totals":{"requests":0},"routes":[
+          {"id":1,"done":false},{"id":2,"done":false,"clientName":"  ","agent":"Ponsel"},
+          {"id":3,"done":true,"priced":false,"cost":0.7,"tokens":0,"ms":0},
+          {"id":4,"done":false,"canceled":true}]}
+        """#)
+        XCTAssertEqual(snapshot.featured?.id,2)
+        XCTAssertEqual(snapshot.featured?.client,"Ponsel")
+        XCTAssertEqual(snapshot.totals?.requests,0)
+        XCTAssertNil(snapshot.totals?.rerouted)
+        XCTAssertNil(snapshot.totals?.errors)
+        let unpriced = snapshot.routes[1]
+        XCTAssertNil(unpriced.cost)
+        XCTAssertEqual(unpriced.priced,false)
+        XCTAssertEqual(unpriced.tokens,0)
+        XCTAssertEqual(unpriced.ms,0)
+    }
+
+    func testSameSeatRetryUsesServedModelAndDoesNotStoreFailureText() throws {
+        let snapshot = try trace(#"""
+        {"mine":true,"routes":[
+          {"id":1,"done":true,"error":"private detail","fail":"private reason"},
+          {"id":2,"done":true,"order":[{"id":"a","model":"alias","kind":"account","who":"Dewi"}],"tries":[
+            {"id":"a","done":true,"fail":"private message","error":"private body"},
+            {"id":"a","done":true,"model":"alias","served":"model-2"}]}]}
+        """#)
+        let route = try XCTUnwrap(snapshot.featured)
+        XCTAssertEqual(route.id,2)
+        XCTAssertFalse(route.rerouted)
+        XCTAssertEqual(route.outcomes.map(\.state),[.failed,.answered])
+        XCTAssertEqual(route.answer,"model-2")
+        XCTAssertEqual(route.failures(hidden:true),"D•••i gagal → coba lagi di D•••i")
+        XCTAssertFalse(String(describing:snapshot).contains("private"))
+    }
+
+    func testStrategyNamesAndReadinessForRouting() {
+        XCTAssertEqual(["order","smart","manual","asSent"].map(routingStrategy),
+                       ["Berurutan","Otomatis","Manual","asSent"])
+        XCTAssertEqual([RoutingReadiness.off,.ready,.notReady,.unknown].map(\.title),
+                       ["Nonaktif","Siap","Belum siap","Belum diketahui"])
+    }
+
     func testGroupManualSelectionIsStaticAndUsesMemberOrder() throws {
         let json = try JSONDecoder().decode(MagpieJSON.self,from:Data(#"{"groups":[{"id":"team","ready":true,"routing":"manual","picked":"b","memberInfo":[{"id":"a","model":"First","ready":false,"on":0},{"id":"b","model":"Second","ready":true,"on":2}]}]}"#.utf8))
         let group = try XCTUnwrap(RoutingTopology.project(json).groups.first)

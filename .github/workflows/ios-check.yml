@@ -98,6 +98,16 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO test \
             2>&1 | tee "$RUNNER_TEMP/magpie-ios-check/xcodebuild.log"
 
+      - name: Export test attachments
+        if: always()
+        shell: bash
+        run: |
+          diagnostics="$RUNNER_TEMP/magpie-ios-check"
+          result="$diagnostics/MagpieRemote.xcresult"
+          if [[ -d "$result" ]]; then
+            xcrun xcresulttool export attachments --path "$result" --output-path "$diagnostics/attachments"
+          fi
+
       - name: Keep diagnostic result bundle
         if: always()
         shell: bash
@@ -116,5 +126,6 @@ jobs:
             ${{ runner.temp }}/magpie-ios-check/*.txt
             ${{ runner.temp }}/magpie-ios-check/*.log
             ${{ runner.temp }}/magpie-ios-check/*.xcresult.zip
+            ${{ runner.temp }}/magpie-ios-check/attachments/
           if-no-files-found: warn
           retention-days: 14

@@ -6,7 +6,10 @@ struct RoutingSnapshot: Equatable, Sendable {
     let available: Bool
     let routes: [RoutingDecision]
     let seq: Int?
+    let now: String?
+    let totals: RoutingTotals?
     let activeCount: Int
+    var featured: RoutingDecision? { routes.first { !$0.finished } ?? routes.first }
     /// A partly readable feed is useful, but its counts are lower bounds.
     let omittedRoutes: Int
     enum Invalid: Error { case response }
@@ -18,7 +21,7 @@ struct RoutingSnapshot: Equatable, Sendable {
     }
     static func project(_ json: MagpieJSON) throws -> Self {
         guard let available = json["mine"].boolValue else { throw Invalid.response }
-        guard available else { return .init(available:false, routes:[], seq:nil, activeCount:0, omittedRoutes:0) }
+        guard available else { return .init(available:false, routes:[], seq:nil, now:nil, totals:nil, activeCount:0, omittedRoutes:0) }
         guard let routeValue = json.objectValue?["routes"] else { throw Invalid.response }
         let raw: [MagpieJSON]
         switch routeValue {
@@ -41,37 +44,71 @@ struct RoutingSnapshot: Equatable, Sendable {
         // An empty retained array is idle; a nonempty unreadable array is not.
         guard raw.isEmpty || !records.isEmpty else { throw Invalid.response }
         return .init(available:true,routes:records,seq:json["seq"].intValue,
+                     now:json["now"].stringValue,totals:RoutingTotals(json["totals"]),
                      activeCount:records.filter { !$0.finished }.count,
                      omittedRoutes:raw.count - records.count)
     }
 }
 
+struct RoutingTotals: Equatable, Sendable {
+    let requests, rerouted, errors: Int?
+    init?(_ value: MagpieJSON) {
+        requests = value["requests"].intValue
+        rerouted = value["rerouted"].intValue
+        errors = value["errors"].intValue
+        if requests == nil && rerouted == nil && errors == nil { return nil }
+    }
+}
+
+private extension MagpieJSON {
+    var routeText: String? {
+        guard let value = stringValue, !value.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else { return nil }
+        return value
+    }
+}
+
+func routingStrategy(_ value: String) -> String {
+    switch value {
+    case "order": return "Berurutan"
+    case "smart": return "Otomatis"
+    case "manual": return "Manual"
+    case "": return "Pengaturan bawaan"
+    default: return value
+    }
+}
+
 enum RoutePhase: String, Equatable, Sendable {
-    case routing = "Choosing route"
-    case active = "In flight"
-    case finished = "Finished"
-    case failed = "Failed"
-    case canceled = "Canceled"
+    case routing = "Memilih jalur"
+    case active = "Sedang diproses"
+    case finished = "Selesai"
+    case failed = "Gagal"
+    case canceled = "Dibatalkan"
 }
 
 enum RouteSeatState: String, Equatable, Sendable {
-    case planned = "Planned"
-    case notTried = "Not tried"
-    case resting = "Resting at decision"
-    case active = "Sending"
-    case finished = "Attempt ended"
-    case observed = "Attempt recorded"
-    case answered = "Answered"
-    case failed = "Attempt failed"
-    case canceled = "Canceled"
+    case planned = "Belum dicoba"
+    case notTried = "Tidak dipakai"
+    case resting = "Sedang jeda"
+    case active = "Sedang dicoba"
+    case finished = "Selesai"
+    case observed = "Tercatat"
+    case answered = "Menjawab"
+    case failed = "Gagal"
+    case canceled = "Dibatalkan"
 }
 
 struct RoutingDecision: Identifiable, Equatable, Sendable {
     let id: Int
     let seq: Int?
     let start: Date?
-    let agent: String
-    let requested: String
+    let clientName, agent, callerKeyName: String?
+    var client: String { clientName ?? agent ?? "Klien" }
+    let requested, groupID: String?
+    let ms, ttft, tokens, out: Int?
+    let cost: Double?
+    let priced: Bool?
+    let served: String?
+    let rerouted: Bool
     let group: String?
     let strategy: String?
     let finished: Bool
@@ -84,25 +121,42 @@ struct RoutingDecision: Identifiable, Equatable, Sendable {
 
     var failedAttemptCount: Int { outcomes.filter(\.failed).count }
 
-    /// Keep the last observed attempts visible even if their ranks fall past
-    /// the candidate preview. Preserve planned order; the outcome history
-    /// separately shows chronological order (including repeated use of a seat).
-    func visibleSeats(limit: Int) -> [RoutingSeat] {
-        let pinned = Set(outcomes.suffix(2).map(\.seatID))
-        return seats.enumerated().compactMap { index, seat in
-            index < limit || pinned.contains(seat.id) ? seat : nil
+    var unused: [RoutingSeat] { seats.filter { $0.attempts == 0 } }
+    var title: String { group ?? requested ?? "Request" }
+    var answer: String? {
+        guard phase == .finished else { return nil }
+        if let served { return served }
+        guard let last = outcomes.last, last.state == .answered else { return nil }
+        return last.served ?? (last.model.isEmpty ? nil : last.model)
+    }
+
+    func failures(hidden: Bool) -> String {
+        var steps: [String] = []
+        var previous: RoutingAttemptOutcome?
+        for attempt in outcomes {
+            let name = attempt.destination(hidden:hidden)
+            if attempt.state == .failed {
+                let code = attempt.http.map { " (HTTP \($0))" } ?? ""
+                steps.append(name + " gagal" + code)
+            } else if let previous, previous.state == .failed {
+                steps.append((previous.seatID == attempt.seatID ? "coba lagi di " : "pindah ke ") + name)
+            }
+            previous = attempt
         }
+        return steps.joined(separator:" → ")
     }
 
     struct Attempt {
         let id: String, model: String, fixed: String
         let done: Bool
         let failed: Bool
-        let status: Int?
+        let status, ms: Int?
+        let served: String?
         init?(_ item: MagpieJSON) {
             guard let id = item["id"].stringValue, !id.isEmpty,
                   let done = item["done"].boolValue else { return nil }
             self.id = id; self.model = item["model"].stringValue ?? ""; self.fixed = item["fixed"].stringValue ?? ""
+            ms = item["ms"].intValue; served = item["served"].routeText
             self.done = done; self.status = item["status"].intValue
             failed = (status ?? 0) >= 400 || item["fail"].stringValue?.isEmpty == false || item["error"].stringValue?.isEmpty == false
         }
@@ -110,10 +164,7 @@ struct RoutingDecision: Identifiable, Equatable, Sendable {
 
     static func project(_ raw: MagpieJSON, date: (String)->Date?) -> Self? {
         guard let id = raw["id"].intValue, let done = raw["done"].boolValue else { return nil }
-        let agent = raw["agent"].stringValue ?? ""
-        let model = raw["model"].stringValue ?? ""
-        let group = raw["group"]["name"].stringValue
-        let strategy = raw["group"]["routing"].stringValue
+        let served = raw["served"].routeText
         let canceled = raw["canceled"].boolValue == true
         let status = raw["status"].intValue
         let failed = (status ?? 0) >= 400 || raw["error"].stringValue?.isEmpty == false || raw["fail"].stringValue?.isEmpty == false
@@ -162,16 +213,14 @@ struct RoutingDecision: Identifiable, Equatable, Sendable {
             if canceled && index == last { return .canceled }
             if tr.failed { return .failed }
             let success = [tr.status, status].compactMap { $0 }.contains { (200..<300).contains($0) }
-            if done && !failed && index == last && tr.done && success { return .answered }
+            if done && !failed && index == last && tr.done && (success || tr.served != nil || served != nil) { return .answered }
             return tr.done ? .finished : .observed
         }
 
         let seats: [RoutingSeat] = order.enumerated().map { index, item -> RoutingSeat in
             let candidate = latest[index]
-            let label = item["name"].stringValue ?? item["provider"].stringValue ?? "Provider"
-            let provider = label.isEmpty ? "Provider" : label
-            let kind = item["kind"].stringValue ?? ""
-            let who = kind == "account" ? (item["who"].stringValue ?? "Account") : (kind == "key" ? "API key" : "")
+            let provider = item["name"].routeText ?? item["provider"].routeText ?? "Provider"
+            let who = item["kind"].stringValue == "key" ? "" : (item["who"].routeText ?? "")
             let quota: Double? = item["known"].boolValue == true ? item["used"].doubleValue.flatMap { $0.isFinite ? (100 - min(100,max(0,$0))) / 100 : nil } : nil
             return .init(id:"order-\(index)", rank:index+1, label:provider, account:who,
                          model:item["model"].stringValue ?? "", plan:item["plan"].stringValue ?? "",
@@ -182,7 +231,7 @@ struct RoutingDecision: Identifiable, Equatable, Sendable {
         // Do not discard real attempts omitted from the planned order.
         let unmatched = attempts.indices.filter { seatIndices[$0] == nil }.map { index in
             let tr = attempts[index]
-            return RoutingSeat(id:"try-\(index)",rank:nil,label:"Observed attempt",account:"",
+            return RoutingSeat(id:"try-\(index)",rank:nil,label:"Provider tak diketahui",account:"",
                         model:tr.model,plan:"",status:state(index),http:tr.status.flatMap { $0 > 0 ? $0 : nil },quota:nil,attempts:1)
         }
         let allSeats = seats + unmatched
@@ -191,16 +240,26 @@ struct RoutingDecision: Identifiable, Equatable, Sendable {
             let key = seatIndices[index].map { "order-\($0)" } ?? "try-\(index)"
             let seat = byProjectedID[key]
             return RoutingAttemptOutcome(
-                id:index, seatID:key, rank:seat?.rank, provider:seat?.label ?? "Observed attempt",
+                id:index, seatID:key, rank:seat?.rank, provider:seat?.label ?? "Provider tak diketahui",
                 account:seat?.account ?? "", model:tr.model.isEmpty ? (seat?.model ?? "") : tr.model,
+                ms:tr.ms, served:tr.served,
                 state:state(index), http:tr.status.flatMap { $0 > 0 ? $0 : nil }, failed:tr.failed
             )
         }
+        // A retry on the same seat isn't a handoff. Resolve optional models
+        // from matched seats, and never infer a change from a missing model.
+        let rerouted = attempts.indices.dropFirst().contains { index in
+            let first = outcomes[0].model, next = outcomes[index].model
+            return attempts[index].id != attempts[0].id || (!first.isEmpty && !next.isEmpty && first != next)
+        }
         return .init(id:id,seq:raw["seq"].intValue,start:raw["time"].stringValue.flatMap(date),
-                     agent:agent.isEmpty ? "Client" : agent,
-                     requested:model.isEmpty ? "Requested model" : model,
-                     group:group.flatMap { $0.isEmpty ? nil : $0 },
-                     strategy:strategy.flatMap { $0.isEmpty ? nil : $0 },
+                     clientName:raw["clientName"].routeText,agent:raw["agent"].routeText,callerKeyName:raw["callerKeyName"].routeText,
+                     requested:raw["model"].routeText,groupID:raw["group"]["id"].routeText,
+                     ms:raw["ms"].intValue,ttft:raw["ttft"].intValue,tokens:raw["tokens"].intValue,out:raw["out"].intValue,
+                     cost:raw["priced"].boolValue == false ? nil : raw["cost"].doubleValue,
+                     priced:raw["priced"].boolValue,served:served,
+                     rerouted:rerouted,
+                     group:raw["group"]["name"].routeText,strategy:raw["group"]["routing"].routeText,
                      finished:done || canceled,phase:phase,status:status.flatMap { $0 > 0 ? $0 : nil },seats:allSeats,
                      outcomes:outcomes)
     }
@@ -213,13 +272,15 @@ struct RoutingAttemptOutcome: Identifiable, Equatable, Sendable {
     let provider: String
     let account: String
     let model: String
+    let ms: Int?
+    let served: String?
     let state: RouteSeatState
     let http: Int?
     let failed: Bool
 
-    var destination: String {
-        return [rank.map { "#\($0)" } ?? "", provider, account.isEmpty ? model : account]
-            .filter { !$0.isEmpty }.joined(separator:" · ")
+    func destination(hidden: Bool) -> String {
+        let label = account.isEmpty ? provider : MRAccounts.label(account,hidden:hidden)
+        return MRAccounts.text(label,hidden:hidden)
     }
 }
 
@@ -239,6 +300,15 @@ struct RoutingSeat: Identifiable, Equatable, Sendable {
 /// Current configuration is a separate view, not inferred from old traces.
 enum RoutingReadiness: String {
     case off = "Off", ready = "Ready", notReady = "Not ready", unknown = "Unknown"
+
+    var title: String {
+        switch self {
+        case .off: return "Nonaktif"
+        case .ready: return "Siap"
+        case .notReady: return "Belum siap"
+        case .unknown: return "Belum diketahui"
+        }
+    }
 
     static func status(off: Bool, ready: Bool?) -> Self {
         if off { return .off }
