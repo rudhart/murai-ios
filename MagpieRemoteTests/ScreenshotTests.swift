@@ -125,15 +125,17 @@ private final class ScreenshotConsole: URLProtocol {
 }
 
 final class ScreenshotTests: XCTestCase {
-    @MainActor private func capture<Content: View>(
-        _ name: String, waitingFor path: String? = nil, dark: Bool = false, hidden: Bool = false,
-        fallback: Bool = false, size: DynamicTypeSize = .large, frames: Int = 1, height: CGFloat = 812,
-        view: @MainActor (MagpieAPI) async throws -> Content
+    @MainActor private func withWindow<Content: View>(
+        waitingFor path: String?, dark: Bool = false, hidden: Bool = false,
+        fallback: Bool = false, size: DynamicTypeSize = .large, height: CGFloat? = nil,
+        view: @MainActor (MagpieAPI) async throws -> Content,
+        inspect: @MainActor (UIWindow) async throws -> Void
     ) async throws {
         let domain = "screenshots.\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName:domain))
         defer { defaults.removePersistentDomain(forName:domain) }
         defaults.set(hidden,forKey:MRAccounts.hideKey)
+        defaults.set(true,forKey:"remote.routingHintSeen")
         let connection = ConnectionStore(vault:ScreenshotVault(),defaults:defaults,makeAPI:{
             MagpieAPI(baseURL:$0,webKey:$1,protocolClasses:[ScreenshotConsole.self])
         })
@@ -153,7 +155,7 @@ final class ScreenshotTests: XCTestCase {
             .first { $0.activationState == .foregroundActive })
         let previous = scene.windows.first { $0.isKeyWindow }
         let window = UIWindow(windowScene:scene)
-        let frame = CGRect(x:0,y:0,width:375,height:height)
+        let frame = height.map { CGRect(x:0,y:0,width:375,height:$0) } ?? scene.coordinateSpace.bounds
         window.frame = frame
         window.overrideUserInterfaceStyle = dark ? .dark : .light
         defer {
@@ -173,18 +175,83 @@ final class ScreenshotTests: XCTestCase {
         try await Task.sleep(for:.milliseconds(1500))
         window.layoutIfNeeded()
         XCTAssertEqual(window.bounds.size,frame.size)
-        for index in 1...frames {
-            let png = UIGraphicsImageRenderer(size:frame.size).pngData { _ in
-                XCTAssertTrue(window.drawHierarchy(in:window.bounds,afterScreenUpdates:true))
-            }
-            XCTAssertGreaterThan(png.count,10_000)
-            let attachment = XCTAttachment(data:png,uniformTypeIdentifier:"public.png")
-            attachment.name = name + (index == 1 ? "" : "-\(index)") + ".png"
-            attachment.lifetime = .keepAlways
-            add(attachment)
-            if index < frames { try await Task.sleep(for:.milliseconds(60)) }
-        }
+        try await inspect(window)
         await connection.disconnect()
+    }
+
+    @MainActor private func attach(_ window: UIWindow, name: String) {
+        let png = UIGraphicsImageRenderer(size:window.bounds.size).pngData { _ in
+            XCTAssertTrue(window.drawHierarchy(in:window.bounds,afterScreenUpdates:true))
+        }
+        XCTAssertGreaterThan(png.count,10_000)
+        let attachment = XCTAttachment(data:png,uniformTypeIdentifier:"public.png")
+        attachment.name = name + ".png"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    @MainActor private func capture<Content: View>(
+        _ name: String, waitingFor path: String? = nil, dark: Bool = false, hidden: Bool = false,
+        fallback: Bool = false, size: DynamicTypeSize = .large, frames: Int = 1, height: CGFloat = 812,
+        view: @MainActor (MagpieAPI) async throws -> Content
+    ) async throws {
+        try await withWindow(waitingFor:path,dark:dark,hidden:hidden,fallback:fallback,size:size,height:height,view:view) { window in
+            for index in 1...frames {
+                attach(window,name:name + (index == 1 ? "" : "-\(index)"))
+                if index < frames { try await Task.sleep(for:.milliseconds(60)) }
+            }
+        }
+    }
+
+    @MainActor private func checkDockEnd(_ window: UIWindow, page: String) async throws -> UICollectionView {
+        // Hit testing picks the visible List even when other tabs retain their stacks.
+        var view = window.hitTest(CGPoint(x:window.bounds.midX,y:window.bounds.midY),with:nil)
+        while let current = view, !(current is UICollectionView) { view = current.superview }
+        let list = try XCTUnwrap(view as? UICollectionView)
+        func endOffset() -> CGFloat {
+            list.contentSize.height + list.adjustedContentInset.bottom - list.bounds.height
+        }
+        // Newly visible self-sizing rows can change the final offset.
+        for _ in 0..<5 {
+            list.setContentOffset(CGPoint(x:list.contentOffset.x,y:endOffset()),animated:false)
+            try await Task.sleep(for:.milliseconds(100))
+            window.layoutIfNeeded()
+            if abs(list.contentOffset.y - endOffset()) <= 0.5 { break }
+        }
+        XCTAssertGreaterThan(endOffset(),-list.adjustedContentInset.top)
+        XCTAssertEqual(list.contentOffset.y,endOffset(),accuracy:0.5)
+        // Regular-height MRDock with the tip dismissed has 48 pt buttons and 6 pt vertical padding.
+        let dockTop = window.bounds.maxY - window.safeAreaInsets.bottom - (48 + 2 * 6)
+        let contentEnd = list.convert(CGPoint(x:0,y:list.contentSize.height),to:window).y
+        XCTAssertLessThanOrEqual(contentEnd,dockTop + 0.5,page)
+        XCTAssertLessThanOrEqual(list.convert(list.bounds,to:window).maxY,dockTop + 0.5,page)
+        attach(window,name:"Dock-End-" + page)
+        return list
+    }
+
+    @MainActor func testDockEnd() async throws {
+        try await withWindow(waitingFor:"/api/usage",size:.accessibility1,view:{ _ in
+            MRRootShell().environment(\.horizontalSizeClass,.compact).environment(\.verticalSizeClass,.regular)
+        }) { window in
+            XCTAssertGreaterThan(window.safeAreaInsets.bottom,0)
+            let overview = try await checkDockEnd(window,page:"Overview")
+            // The last Explore row is the real Provider quotas NavigationLink.
+            let link = try XCTUnwrap(overview.indexPathsForVisibleItems.max())
+            let delegate = try XCTUnwrap(overview.delegate)
+            let loaded = expectation(forNotification:ScreenshotConsole.loaded("/api/usage/quotas"),object:nil)
+            if delegate.collectionView?(overview,shouldSelectItemAt:link) != false {
+                overview.selectItem(at:link,animated:false,scrollPosition:[])
+                delegate.collectionView?(overview,didSelectItemAt:link)
+            }
+            if delegate.collectionView?(overview,canPerformPrimaryActionForItemAt:link) != false {
+                delegate.collectionView?(overview,performPrimaryActionForItemAt:link)
+            }
+            await fulfillment(of:[loaded],timeout:6)
+            try await Task.sleep(for:.milliseconds(1500))
+            window.layoutIfNeeded()
+            let quotas = try await checkDockEnd(window,page:"Quotas")
+            XCTAssertFalse(quotas === overview)
+        }
     }
 
     @MainActor private func routing(_ name: String, dark: Bool = false, hidden: Bool = false,
