@@ -133,8 +133,8 @@ private final class ScreenshotConsole: URLProtocol {
             ? #""done":false,"tries":[{"id":"b","model":"senja-1","done":true,"status":429,"ms":225},{"id":"a","model":"embun-2","done":false}]"#
             : #""done":true,"status":200,"served":"embun-2","ms":1480,"ttft":205,"tokens":1260,"out":410,"priced":true,"cost":0.0062,"tries":[{"id":"a","model":"embun-2","done":true,"status":200,"ms":1470}]"#
         let order = #"""
-        [{"id":"b","provider":"langit","name":"Langit","kind":"account","who":"Raka","model":"senja-1","known":true,"used":94},
-         {"id":"a","provider":"awan","name":"Awan","kind":"account","who":"Kirana","model":"embun-2","known":true,"used":34},
+        [{"id":"b","provider":"langit","name":"Langit","icon":"file:sun.webp","kind":"account","who":"Raka","model":"senja-1","known":true,"used":94},
+         {"id":"a","provider":"awan","name":"Awan","icon":"cloud","kind":"account","who":"Kirana","model":"embun-2","known":true,"used":34},
          {"id":"c","provider":"cerah","name":"Cerah","kind":"account","who":"Dewi","model":"pagi-mini","known":true,"used":57}]
         """#
         return #"""
@@ -317,7 +317,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertEqual(hero.phase,fallback ? .active : .finished)
             XCTAssertEqual(hero.failedAttemptCount,fallback ? 1 : 0)
             XCTAssertEqual(hero.outcomes.last?.destination(hidden:hidden),hidden ? "K•••a" : "Kirana")
-            XCTAssertEqual(hero.unused.count,fallback ? 1 : 2)
+            XCTAssertEqual(hero.destinations(all:false).count,3)
             return NavigationStack { RoutingView() }
         }
     }
@@ -347,7 +347,7 @@ final class ScreenshotTests: XCTestCase {
                 motion.observe(.init(route),at:0)
                 let frame = motion.frame(at:time)
                 XCTAssertEqual(frame?.direction,time < 1.2 ? .request : time < 2.4 ? .reply : nil)
-                return RoutingPathFrame(route:route,hidden:false,frame:frame)
+                return RoutingPathFrame(route:route,fresh:true,hidden:false,still:frame)
                     .padding(16).routingSurface().padding(16)
                     .frame(maxWidth:.infinity,maxHeight:.infinity)
                     .background(MRTheme.canvas)

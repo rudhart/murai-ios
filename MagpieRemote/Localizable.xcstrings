@@ -31,6 +31,56 @@
         }
       }
     },
+    "%@ answered last but is resting, so the conversation moved." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ terakhir menjawab tapi sedang jeda, jadi percakapan dipindah."
+          }
+        }
+      }
+    },
+    "%@ answered last but its quota is almost used up, so the conversation moved." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ terakhir menjawab tapi kuotanya hampir habis, jadi percakapan dipindah."
+          }
+        }
+      }
+    },
+    "%@ answered last but then refused this conversation, so it moved." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ terakhir menjawab lalu menolak percakapan ini, jadi dipindah."
+          }
+        }
+      }
+    },
+    "%@ answered last, but one ahead of it is ready again, so the conversation moved back." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ terakhir menjawab, tapi yang urutannya lebih depan sudah siap lagi, jadi percakapan kembali ke sana."
+          }
+        }
+      }
+    },
+    "%@ answered last, but too long ago for its cache to help, so Magpie chose again." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ terakhir menjawab, tapi sudah terlalu lama sehingga cache-nya tidak membantu. Magpie memilih ulang."
+          }
+        }
+      }
+    },
     "%@ context" : {
       "localizations" : {
         "id" : {
@@ -267,26 +317,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld percobaan"
-          }
-        }
-      }
-    },
-    "%lld backups not used" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld cadangan tidak dipakai"
-          }
-        }
-      }
-    },
-    "%lld backups not used yet" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld cadangan belum dipakai"
           }
         }
       }
@@ -2024,12 +2054,12 @@
         }
       }
     },
-    "From %@ through Magpie. Last destination, %@." : {
+    "From %@ through Magpie." : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dari %@ lewat Magpie. Tujuan terakhir, %@."
+            "value" : "Dari %@ lewat Magpie."
           }
         }
       }
@@ -2495,6 +2525,16 @@
         }
       }
     },
+    "Live" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Langsung"
+          }
+        }
+      }
+    },
     "Load 60 older sessions" : {
       "localizations" : {
         "id" : {
@@ -2551,16 +2591,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MAGPIE REMOTE"
-          }
-        }
-      }
-    },
-    "Murai" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Murai"
           }
         }
       }
@@ -2661,16 +2691,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Magpie menemukan grup ini. Setelah disimpan, versi ini jadi milikmu: anggota yang kamu hapus tetap di luar, dan provider baru untuk model ini masih bisa masuk. Kamu bisa mengembalikannya ke Magpie nanti."
-          }
-        }
-      }
-    },
-    "Murai is locked" : {
-      "localizations" : {
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Murai terkunci"
           }
         }
       }
@@ -2951,6 +2971,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Naikkan"
+          }
+        }
+      }
+    },
+    "Murai" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Murai"
+          }
+        }
+      }
+    },
+    "Murai is locked" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Murai terkunci"
           }
         }
       }
@@ -4710,12 +4750,32 @@
         }
       }
     },
+    "Show all %lld destinations" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat semua %lld tujuan"
+          }
+        }
+      }
+    },
     "Show all members (%lld)" : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lihat anggota lainnya (%lld)"
+          }
+        }
+      }
+    },
+    "Show fewer destinations" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat lebih sedikit"
           }
         }
       }
@@ -4836,6 +4896,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tercepat dulu"
+          }
+        }
+      }
+    },
+    "Stayed on %@, which answered this conversation before." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tetap di %@ karena sebelumnya sudah menjawab percakapan ini."
+          }
+        }
+      }
+    },
+    "Stayed on %@, which still has %@ tokens of this conversation in its cache." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tetap di %1$@ karena cache-nya masih menyimpan %2$@ token percakapan ini."
           }
         }
       }

@@ -296,8 +296,9 @@ actor MagpieAPI {
         cookie = fresh
     }
 
-    func get(_ path: String, query: [URLQueryItem] = []) async throws -> MagpieJSON {
-        let response = try await getWithMetadata(path, query: query)
+    /// `patience` is for an answer the server holds back on purpose, in seconds.
+    func get(_ path: String, query: [URLQueryItem] = [], patience: TimeInterval? = nil) async throws -> MagpieJSON {
+        let response = try await perform(path, query: query, method: "GET", body: nil, patience: patience)
         return response.value
     }
 
@@ -308,12 +309,12 @@ actor MagpieAPI {
     /// Mutations are sent at most once. A timeout is not proof the server did
     /// nothing; callers should reload state, not retry a mutation automatically.
     func post(_ path: String, body: MagpieJSON = .object([:]), patient: Bool = false) async throws -> MagpieJSON {
-        let response = try await perform(path, query: [], method: "POST", body: body, patient: patient)
+        let response = try await perform(path, query: [], method: "POST", body: body, patience: patient ? 190 : nil)
         return response.value
     }
 
     private func transfer(_ path: String, query: [URLQueryItem], method: String, body: MagpieJSON?,
-                          patient: Bool = false, image: Bool = false) async throws -> (Data, HTTPURLResponse) {
+                          patience: TimeInterval? = nil, image: Bool = false) async throws -> (Data, HTTPURLResponse) {
         let address = try url(path, query: query)
         let cleanPath = path.hasPrefix("/") ? String(path.dropFirst()) : path
         if image {
@@ -332,8 +333,8 @@ actor MagpieAPI {
             r.httpBody = try JSONEncoder().encode(body)
         }
         // A request's own 60 s default must not cut a patient call short.
-        if patient { r.timeoutInterval = 190 }
-        let (data, response) = try await (patient ? patientHTTP : http).send(r, limit: (image ? 1 : 16) * 1024 * 1024)
+        if let patience { r.timeoutInterval = patience }
+        let (data, response) = try await (patience == nil ? http : patientHTTP).send(r, limit: (image ? 1 : 16) * 1024 * 1024)
         guard !closed else { throw MagpieAPIError.disconnected }
         try Task.checkCancellation()
         guard (200..<300).contains(response.statusCode) else {
@@ -351,8 +352,8 @@ actor MagpieAPI {
         return (data, response)
     }
 
-    private func perform(_ path: String, query: [URLQueryItem], method: String, body: MagpieJSON?, patient: Bool = false) async throws -> MagpieRead {
-        let (data, response) = try await transfer(path, query: query, method: method, body: body, patient: patient)
+    private func perform(_ path: String, query: [URLQueryItem], method: String, body: MagpieJSON?, patience: TimeInterval? = nil) async throws -> MagpieRead {
+        let (data, response) = try await transfer(path, query: query, method: method, body: body, patience: patience)
         let quotaReading = response.value(forHTTPHeaderField: "X-Magpie-Reading") == "1"
         if response.statusCode == 204 { return .init(value: .null, quotaReading: quotaReading) }
         let mime = response.mimeType?.lowercased() ?? ""

@@ -11,7 +11,7 @@ enum RoutingFeedStatus: Equatable {
     var title: String {
         switch self {
         case .loading: return String(localized: "Connecting…")
-        case .live: return String(localized: "Connected")
+        case .live: return String(localized: "Live")
         case .offline: return String(localized: "Gateway is off")
         case .stale: return String(localized: "Data is out of date")
         case .unsupported: return String(localized: "This server doesn’t support this yet.")
@@ -35,10 +35,11 @@ private final class RoutingStore: ObservableObject {
     private var groupsTicket = UUID()
     private var failedReads = 0
 
-    func refreshTrace(_ api: MagpieAPI) async {
+    func refreshTrace(_ api: MagpieAPI, whole: Bool = false) async {
         let ticket = UUID(); traceTicket = ticket
         do {
-            let result = try await RoutingSnapshot.load(api)
+            // Anything but a live reading starts again from the whole trace.
+            let result = try await RoutingSnapshot.load(api,after:feed == .live && !whole ? snapshot : nil)
             guard !Task.isCancelled, ticket == traceTicket else { return }
             if !result.available {
                 // A reachable Web UI is not necessarily a serving gateway.
@@ -79,16 +80,16 @@ private final class RoutingStore: ObservableObject {
             }
         } else {
             while !Task.isCancelled {
+                let asked = feed == .live ? snapshot?.seq : nil
+                let start = ContinuousClock.now
                 await refreshTrace(api)
-                // Full retained trace, not requests to request-content APIs.
-                // Poll gently, backing off failures without replaying writes.
-                do { try await Task.sleep(for:.seconds(failedReads == 0 ? 4 : min(20,8*failedReads))) } catch { return }
+                // A server that holds the answer back sets the pace itself. One
+                // that replies at once with nothing new is asked gently instead.
+                let paced = feed == .live && snapshot?.seq != nil &&
+                    (snapshot?.seq != asked || start.duration(to:.now) > .seconds(1))
+                let pause = paced ? 0.1 : failedReads == 0 ? 4 : Double(min(20,8*failedReads))
+                do { try await Task.sleep(for:.seconds(pause)) } catch { return }
             }
-        }
-    }
-    func expireTrace() {
-        if feed == .live, let lastTrace, Date().timeIntervalSince(lastTrace) > 12 {
-            feed = .stale
         }
     }
     func pause() {
@@ -104,6 +105,8 @@ struct RoutingView: View {
     @State private var segment = RoutingSegment.live
     @State private var appeared = false
     @State private var showCount = 12
+    /// Kept here so the list stays open while requests come and go.
+    @State private var allDestinations = false
     var isSelected = true
 
     private var polling: Bool { appeared && isSelected && scenePhase == .active }
@@ -141,16 +144,9 @@ struct RoutingView: View {
             if segment == .live { store.pause() }
             await store.poll(api,segment:segment)
         }
-        .task(id:polling && segment == .live) {
-            guard polling, segment == .live else { return }
-            while !Task.isCancelled {
-                store.expireTrace()
-                do { try await Task.sleep(for:.seconds(2)) } catch { return }
-            }
-        }
         .refreshable {
             guard polling, let api = connection.api else { return }
-            if segment == .live { await store.refreshTrace(api) }
+            if segment == .live { await store.refreshTrace(api,whole:true) }
             else { await store.refreshGroups(api) }
         }
     }
@@ -163,7 +159,7 @@ struct RoutingView: View {
         if let routes = snapshot?.routes, !routes.isEmpty {
             RoutingFlowCard(flow:RoutingFlow(routes),fresh:fresh)
         }
-        RoutingCard(route:featured,feed:feed,omitted:snapshot?.omittedRoutes ?? 0,lastRead:store.lastTrace)
+        RoutingCard(route:featured,feed:feed,omitted:snapshot?.omittedRoutes ?? 0,lastRead:store.lastTrace,all:$allDestinations)
             .id(featured?.id)
         if let totals = snapshot?.totals {
             let values = [totals.requests.map { String(localized: "\($0.formatted()) requests") },
@@ -385,6 +381,7 @@ private struct RoutingCard: View {
     var omitted = 0
     var lastRead: Date?
     var detail = false
+    var all: Binding<Bool> = .constant(false)
     @AppStorage(MRAccounts.hideKey) private var hideAccounts = false
     @Environment(\.dynamicTypeSize) private var typeSize
     private var fresh: Bool { feed == .live }
@@ -397,7 +394,14 @@ private struct RoutingCard: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
             if let route {
-                RoutingPath(route:route,fresh:fresh,hidden:hideAccounts)
+                RoutingPath(route:route,fresh:fresh,hidden:hideAccounts,all:all.wrappedValue)
+                if !detail && route.seats.count > route.destinations(all:false).count {
+                    Button { all.wrappedValue.toggle() } label: {
+                        Text(all.wrappedValue ? "Show fewer destinations" : "Show all \(route.seats.count) destinations")
+                            .font(.caption.weight(.medium)).frame(maxWidth:.infinity,minHeight:44,alignment:.leading)
+                            .contentShape(Rectangle())
+                    }.buttonStyle(.plain).foregroundStyle(MRTheme.accent)
+                }
                 result(route)
                 if detail {
                     attempts(route)
@@ -405,17 +409,6 @@ private struct RoutingCard: View {
                     if !candidates.isEmpty {
                         sectionTitle("Provider choices")
                         ForEach(candidates) { candidate($0) }
-                    }
-                } else {
-                    let unused = route.unused
-                    if !unused.isEmpty {
-                        Divider()
-                        DisclosureGroup {
-                            ForEach(unused) { candidate($0) }
-                        } label: {
-                            Text(route.finished ? "\(unused.count) backups not used" : "\(unused.count) backups not used yet")
-                                .font(.subheadline.weight(.medium)).frame(minHeight:44)
-                        }.tint(MRTheme.accent)
                     }
                 }
             } else if fresh || feed == .stale {
@@ -472,6 +465,9 @@ private struct RoutingCard: View {
             if !target.isEmpty { Text(MRAccounts.text(target,hidden:hideAccounts)).font(.headline) }
             let metrics = route.metrics
             if !metrics.isEmpty { Text(metrics).font(.subheadline.monospacedDigit()) }
+            if let reason = route.reasonText(hidden:hideAccounts) {
+                Text(reason).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+            }
             if detail {
                 let extra = [route.ttft.map { String(localized: "First token in \(duration($0))") },route.out.map { String(localized: "\($0.formatted()) output tokens") }]
                 if route.ttft != nil || route.out != nil {
@@ -514,7 +510,7 @@ private struct RoutingCard: View {
         let top = [rank,seat.label,seat.model].filter { !$0.isEmpty }.joined(separator:" · ")
         let quota = seat.quota.map { String(localized: "\($0.formatted(.percent.precision(.fractionLength(0)))) left") } ?? String(localized: "Quota unknown")
         let state = !fresh && seat.status == .active ? String(localized: "Last tried") : seat.status.title
-        let bottom = [name,seat.plan,quota,detail ? state : ""].filter { !$0.isEmpty }.joined(separator:" · ")
+        let bottom = [name,seat.plan,quota,state].filter { !$0.isEmpty }.joined(separator:" · ")
         return VStack(alignment:.leading,spacing:3) {
             Text(MRAccounts.text(top,hidden:hideAccounts)).font(.footnote.weight(.medium))
             Text(MRAccounts.text(bottom,hidden:hideAccounts)).font(.caption).foregroundStyle(.secondary)

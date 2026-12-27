@@ -12,6 +12,34 @@ final class RoutingModelsTests: XCTestCase {
         XCTAssertFalse(unavailable.available); XCTAssertTrue(unavailable.routes.isEmpty)
         XCTAssertThrowsError(try trace(#"{"mine":true}"#))
     }
+    func testChangesMergeIntoTheLastReading() throws {
+        func change(_ value: String) throws -> RoutingSnapshot {
+            try RoutingSnapshot.project(JSONDecoder().decode(MagpieJSON.self,from:Data(value.utf8)),partial:true)
+        }
+        let first = try trace(#"{"mine":true,"seq":9,"ids":[1,2,3],"routes":[{"id":1,"done":true,"status":200},{"id":2,"done":false},{"id":3,"done":false}]}"#)
+        // 2 finished, 4 is new, 1 was trimmed and 3 is unchanged.
+        let next = first.merging(try change(#"{"mine":true,"seq":12,"ids":[2,3,4],"routes":[{"id":2,"done":true,"status":200},{"id":4,"done":false}]}"#))
+        XCTAssertEqual(next.routes.map(\.id),[4,3,2])
+        XCTAssertEqual(next.routes.map(\.finished),[false,false,true])
+        XCTAssertEqual(next.seq,12)
+        XCTAssertEqual(next.activeCount,2)
+        XCTAssertEqual(next.omittedRoutes,0)
+        // Nothing happened while the server held the answer.
+        XCTAssertEqual(next.merging(try change(#"{"mine":true,"seq":12,"ids":[2,3,4],"routes":[]}"#)).routes,next.routes)
+        // An unreadable change is counted, not guessed.
+        XCTAssertEqual(next.merging(try change(#"{"mine":true,"seq":13,"ids":[2,3,4,5],"routes":[{"id":5}]}"#)).omittedRoutes,1)
+        // A restarted gateway counts from the start again.
+        XCTAssertEqual(next.merging(try change(#"{"mine":true,"seq":2,"ids":[1],"routes":[{"id":1,"done":false}]}"#)).routes.map(\.id),[1])
+        XCTAssertFalse(next.merging(try change(#"{"mine":false}"#)).available)
+    }
+    func testDestinationsKeepEveryTryAndTheReasonNamesTheAccount() throws {
+        let order = ["a","b","c","d","e","f"].map { #"{"id":"\#($0)","model":"m","kind":"account","who":"\#($0)@example.com"}"# }.joined(separator:",")
+        let route = try XCTUnwrap(trace(#"{"mine":true,"routes":[{"id":1,"done":true,"status":200,"affinity":{"why":"cache","last":"f","cacheRead":10496},"order":[\#(order)],"tries":[{"id":"f","done":true,"status":200}]}]}"#).routes.first)
+        XCTAssertEqual(route.destinations(all:false).map(\.id),["order-0","order-1","order-2","order-5"])
+        XCTAssertEqual(route.destinations(all:true).count,6)
+        XCTAssertEqual(route.reasonText(hidden:false)?.contains("f@example.com"),true)
+        XCTAssertEqual(route.reasonText(hidden:true)?.contains("example.com"),false)
+    }
     func testMalformedNonemptyTraceIsNotIdle() throws {
         XCTAssertThrowsError(try trace(#"{"mine":true,"routes":[null,{"id":1},{"done":false}]}"#))
         XCTAssertThrowsError(try trace(#"{"mine":true,"routes":[{"id":1,"done":false,"tries":[{"id":"a","done":false},{"id":"b"}]}]}"#))
@@ -60,7 +88,7 @@ final class RoutingModelsTests: XCTestCase {
     func testCompletedFallbackAndRecentFailureStayVisibleBeyondFirstFour() throws {
         let snapshot = try trace(#"{"mine":true,"routes":[{"id":9,"done":true,"status":200,"order":[{"id":"a","name":"A"},{"id":"b","name":"B"},{"id":"c","name":"C"},{"id":"d","name":"D"},{"id":"e","name":"E"},{"id":"f","name":"F"},{"id":"g","name":"G","model":"g"}],"tries":[{"id":"a","done":true,"status":429,"error":"private upstream body"},{"id":"a","done":true,"status":408},{"id":"e","done":true,"status":503},{"id":"g","model":"g","done":true,"status":200}]}]}"#)
         let decision = try XCTUnwrap(snapshot.routes.first)
-        XCTAssertEqual(decision.unused.compactMap(\.rank),[2,3,4,6])
+        XCTAssertEqual(decision.seats.filter { $0.attempts == 0 }.compactMap(\.rank),[2,3,4,6])
         XCTAssertEqual(decision.outcomes.compactMap(\.rank),[1,1,5,7])
         XCTAssertTrue(decision.rerouted)
         XCTAssertEqual(decision.answer,"g")

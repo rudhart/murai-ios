@@ -66,6 +66,11 @@ private final class TestConsole: URLProtocol {
             let hasSession = request.value(forHTTPHeaderField: "Cookie")?.contains("magpie_web_80=test-only") == true
             body = hasSession ? #"{"acme/m1":{"ttft":900,"tps":120.5,"n":14}}"# : "{}"
             if !hasSession { status = 401 }
+        case ("GET", "/api/gateway/trace"):
+            // Only a request that asks to wait, and is given time to, hears of the change.
+            let waits = address.query == "after=5&wait=1" && request.timeoutInterval == 35
+            body = waits ? #"{"mine":true,"seq":6,"ids":[1,2],"routes":[{"id":2,"done":false}]}"#
+                : address.query == nil ? #"{"mine":true,"seq":5,"ids":[1],"routes":[{"id":1,"done":true,"status":200}]}"# : "{}"
         case ("GET", "/api/timeout"):
             client?.urlProtocol(self, didFailWithError: URLError(.timedOut)); return
         case ("GET", "/api/tls"):
@@ -410,6 +415,16 @@ final class MagpieContractTests: XCTestCase {
         let upstream = try entry(#"{"model":"m","provider":"p","status":503,"upstream_status":429,"handed_on":true,"tries":2,"err":"rate limit\nretry later"}"#)
         XCTAssertEqual(upstream.explanation, "HTTP 503 (upstream 429) · handed to next provider · 2 attempts: rate limit\nretry later")
         XCTAssertEqual(upstream.listExplanation, "HTTP 503 (upstream 429) · handed to next provider · 2 attempts: rate limit retry later")
+    }
+
+    func testLiveTraceWaitsForTheNextChange() async throws {
+        let client = try api()
+        let first = try await RoutingSnapshot.load(client)
+        XCTAssertEqual(first.routes.map(\.id), [1])
+        let next = try await RoutingSnapshot.load(client, after: first)
+        XCTAssertEqual(next.routes.map(\.id), [2, 1])
+        XCTAssertEqual(next.seq, 6)
+        await client.disconnect()
     }
 
     func testPatientPostAndModelSpeedsUseAuthenticatedSession() async throws {

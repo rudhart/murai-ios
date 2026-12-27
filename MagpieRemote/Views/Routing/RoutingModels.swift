@@ -12,14 +12,42 @@ struct RoutingSnapshot: Equatable, Sendable {
     var featured: RoutingDecision? { routes.first { !$0.finished } ?? routes.first }
     /// A partly readable feed is useful, but its counts are lower bounds.
     let omittedRoutes: Int
+    /// Every request the server still keeps, changed or not.
+    var ids: Set<Int>? = nil
+    /// The other Magpie process this trace belongs to, if any.
+    var owner: Int? = nil
     enum Invalid: Error { case response }
 
-    static func load(_ api: MagpieAPI) async throws -> Self {
-        let response = try await api.get("/api/gateway/trace")
+    /// With `last`, the server holds the answer until a route changes (25 s at
+    /// most) and then sends only what changed. This is how the web page is live.
+    static func load(_ api: MagpieAPI, after last: Self? = nil) async throws -> Self {
+        guard let last, let seq = last.seq else {
+            let response = try await api.get("/api/gateway/trace")
+            try Task.checkCancellation()
+            return try project(response)
+        }
+        let response = try await api.get("/api/gateway/trace",query:[URLQueryItem(name:"after",value:String(seq)),URLQueryItem(name:"wait",value:"1")],patience:35)
         try Task.checkCancellation()
-        return try project(response)
+        let change = try project(response,partial:true)
+        // Another process counts its own changes, so ask it for everything.
+        guard change.owner == last.owner else { return try await load(api) }
+        return last.merging(change)
     }
-    static func project(_ json: MagpieJSON) throws -> Self {
+
+    func merging(_ change: Self) -> Self {
+        // A lower count is a restarted gateway, which then sends its whole trace.
+        guard change.available, let new = change.seq, let seq, new >= seq else { return change }
+        var kept = Dictionary(uniqueKeysWithValues:routes.map { ($0.id,$0) })
+        for route in change.routes { kept[route.id] = route }
+        if let ids = change.ids { kept = kept.filter { ids.contains($0.key) } }
+        let newest = Array(kept.values.sorted { $0.id > $1.id }.prefix(60))
+        return .init(available:true,routes:newest,seq:new,now:change.now,totals:change.totals ?? totals,
+                     activeCount:newest.filter { !$0.finished }.count,
+                     omittedRoutes:change.ids.map { max(0,$0.count - kept.count) } ?? omittedRoutes,
+                     ids:change.ids,owner:change.owner)
+    }
+
+    static func project(_ json: MagpieJSON, partial: Bool = false) throws -> Self {
         guard let available = json["mine"].boolValue else { throw Invalid.response }
         guard available else { return .init(available:false, routes:[], seq:nil, now:nil, totals:nil, activeCount:0, omittedRoutes:0) }
         guard let routeValue = json.objectValue?["routes"] else { throw Invalid.response }
@@ -42,11 +70,13 @@ struct RoutingSnapshot: Equatable, Sendable {
             return route
         }
         // An empty retained array is idle; a nonempty unreadable array is not.
-        guard raw.isEmpty || !records.isEmpty else { throw Invalid.response }
+        guard partial || raw.isEmpty || !records.isEmpty else { throw Invalid.response }
         return .init(available:true,routes:records,seq:json["seq"].intValue,
                      now:json["now"].stringValue,totals:RoutingTotals(json["totals"]),
                      activeCount:records.filter { !$0.finished }.count,
-                     omittedRoutes:raw.count - records.count)
+                     omittedRoutes:raw.count - records.count,
+                     ids:json["ids"].arrayValue.map { Set($0.compactMap(\.intValue)) },
+                     owner:json["by"]["pid"].intValue)
     }
 }
 
@@ -120,10 +150,36 @@ struct RoutingDecision: Identifiable, Equatable, Sendable {
     /// Observed tries in recorded order, not the candidate plan. Do not retain
     /// raw upstream errors, request bodies, or secret identifiers.
     let outcomes: [RoutingAttemptOutcome]
+    let reason: RoutingReason?
 
     var failedAttemptCount: Int { outcomes.filter(\.failed).count }
 
-    var unused: [RoutingSeat] { seats.filter { $0.attempts == 0 } }
+    /// Where the request went, then who was next in line, in the server's order.
+    func destinations(all: Bool) -> [RoutingSeat] {
+        guard !all else { return seats }
+        var spare = max(0,4 - seats.filter { $0.attempts > 0 }.count)
+        return seats.filter { seat in
+            if seat.attempts > 0 { return true }
+            spare -= 1
+            return spare >= 0
+        }
+    }
+
+    /// Why the conversation stayed or moved, as the server decided it.
+    func reasonText(hidden: Bool) -> String? {
+        guard let reason else { return nil }
+        let name = reason.seat.destination(hidden:hidden)
+        switch reason.why {
+        case "session", "turn": return String(localized: "Stayed on \(name), which answered this conversation before.")
+        case "cache": return String(localized: "Stayed on \(name), which still has \((reason.cacheRead ?? 0).formatted()) tokens of this conversation in its cache.")
+        case "resting": return String(localized: "\(name) answered last but is resting, so the conversation moved.")
+        case "spent": return String(localized: "\(name) answered last but its quota is almost used up, so the conversation moved.")
+        case "refused": return String(localized: "\(name) answered last but then refused this conversation, so it moved.")
+        case "order", "main", "back": return String(localized: "\(name) answered last, but one ahead of it is ready again, so the conversation moved back.")
+        case "cold": return String(localized: "\(name) answered last, but too long ago for its cache to help, so Magpie chose again.")
+        default: return nil
+        }
+    }
     var title: String { group ?? requested ?? String(localized: "Request") }
     var answered: Bool { phase == .finished && (answer != nil || outcomes.last?.state == .answered) }
     var answer: String? {
@@ -229,13 +285,13 @@ struct RoutingDecision: Identifiable, Equatable, Sendable {
                          model:item["model"].stringValue ?? "", plan:item["plan"].stringValue ?? "",
                          status:candidate.map(state) ?? (item["rest"].objectValue != nil ? .resting : (done ? .notTried : .planned)),
                          http:candidate.flatMap { attempts[$0].status }.flatMap { $0 > 0 ? $0 : nil },
-                         quota:quota, attempts:countBySeat[index, default: 0])
+                         quota:quota, attempts:countBySeat[index, default: 0], icon:item["icon"].routeText)
         }
         // Do not discard real attempts omitted from the planned order.
         let unmatched = attempts.indices.filter { seatIndices[$0] == nil }.map { index in
             let tr = attempts[index]
             return RoutingSeat(id:"try-\(index)",rank:nil,label:String(localized: "Unknown provider"),account:"",
-                        model:tr.model,plan:"",status:state(index),http:tr.status.flatMap { $0 > 0 ? $0 : nil },quota:nil,attempts:1)
+                        model:tr.model,plan:"",status:state(index),http:tr.status.flatMap { $0 > 0 ? $0 : nil },quota:nil,attempts:1,icon:nil)
         }
         let allSeats = seats + unmatched
         let byProjectedID = Dictionary(uniqueKeysWithValues: allSeats.map { ($0.id, $0) })
@@ -248,6 +304,11 @@ struct RoutingDecision: Identifiable, Equatable, Sendable {
                 ms:tr.ms, served:tr.served,
                 state:state(index), http:tr.status.flatMap { $0 > 0 ? $0 : nil }, failed:tr.failed
             )
+        }
+        // One account can hold several seats; its name is the same on each.
+        let affinity = raw["affinity"]
+        let reason = affinity["last"].routeText.flatMap { byID[$0]?.first }.flatMap { index in
+            affinity["why"].routeText.map { RoutingReason(why:$0,seat:seats[index],cacheRead:affinity["cacheRead"].intValue) }
         }
         // A retry on the same seat isn't a handoff. Resolve optional models
         // from matched seats, and never infer a change from a missing model.
@@ -264,8 +325,14 @@ struct RoutingDecision: Identifiable, Equatable, Sendable {
                      rerouted:rerouted,
                      group:raw["group"]["name"].routeText,strategy:raw["group"]["routing"].routeText,
                      finished:done || canceled,phase:phase,status:status.flatMap { $0 > 0 ? $0 : nil },seats:allSeats,
-                     outcomes:outcomes)
+                     outcomes:outcomes,reason:reason)
     }
+}
+
+struct RoutingReason: Equatable, Sendable {
+    let why: String
+    let seat: RoutingSeat
+    let cacheRead: Int?
 }
 
 struct RoutingAttemptOutcome: Identifiable, Equatable, Sendable {
@@ -298,6 +365,11 @@ struct RoutingSeat: Identifiable, Equatable, Sendable {
     let http: Int?
     let quota: Double?   // fraction remaining from decision-time percentage
     let attempts: Int
+    let icon: String?
+
+    func destination(hidden: Bool) -> String {
+        MRAccounts.text(account.isEmpty ? label : MRAccounts.label(account,hidden:hidden),hidden:hidden)
+    }
 }
 
 /// Current configuration is a separate view, not inferred from old traces.

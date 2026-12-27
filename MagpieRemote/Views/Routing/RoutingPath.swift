@@ -4,6 +4,7 @@ struct RoutingPath: View {
     let route: RoutingDecision
     let fresh: Bool
     let hidden: Bool
+    var all = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
     @State private var visible = false
@@ -17,17 +18,8 @@ struct RoutingPath: View {
     }
 
     var body: some View {
-        let clock = motion
-        ZStack {
-            if playing && observation != nil {
-                TimelineView(.animation(minimumInterval:1.0/30.0)) { tick in
-                    RoutingPathFrame(route:route,hidden:hidden,frame:clock.frame(at:tick.date.timeIntervalSinceReferenceDate))
-                        .id(clock.start)
-                }
-            } else {
-                RoutingPathFrame(route:route,hidden:hidden,frame:nil)
-            }
-        }
+        RoutingPathFrame(route:route,fresh:fresh,hidden:hidden,all:all,
+                         motion:playing && observation != nil ? motion : nil)
         .onAppear { visible = true }
         .onDisappear { visible = false }
         .onGeometryChange(for:Bool.self) { proxy in
@@ -39,10 +31,8 @@ struct RoutingPath: View {
             let now = Date.timeIntervalSinceReferenceDate
             var next = motion
             next.observe(observation,at:now)
-            withAnimation(playing ? .easeInOut(duration:0.16) : nil) {
-                motion = next
-                playing = next.end > now
-            }
+            motion = next
+            playing = next.end > now
             guard next.end.isFinite, next.end > now else { return }
             do { try await Task.sleep(for:.seconds(next.end - now)) } catch { return }
             playing = false
@@ -57,118 +47,225 @@ private struct RoutingNodeBounds: PreferenceKey {
     }
 }
 
+/// The client and Magpie, then every place the request went or could go next.
+/// Only the canvas behind them is redrawn while something moves.
 struct RoutingPathFrame: View {
     let route: RoutingDecision
+    let fresh: Bool
     let hidden: Bool
-    let frame: RoutingMotion.Frame?
+    var all = false
+    var motion: RoutingMotion? = nil
+    /// One moment of the motion, drawn still.
+    var still: RoutingMotion.Frame? = nil
     @Environment(\.dynamicTypeSize) private var typeSize
     private var vertical: Bool { typeSize.isAccessibilitySize }
-    private var last: RoutingAttemptOutcome? { route.outcomes.last }
-    private var destination: String {
-        if let last { return last.destination(hidden:hidden) }
-        if let answer = route.answer { return MRAccounts.text(answer,hidden:hidden) }
-        return route.finished ? String(localized: "Not recorded") : String(localized: "Choosing a provider")
-    }
     private var client: String { MRAccounts.text(route.client,hidden:hidden) }
-    private var destinationIcon: String {
-        switch last?.state {
-        case .failed: return "exclamationmark.triangle.fill"
-        case .canceled: return "xmark"
-        case .answered: return "checkmark"
-        case .active: return "arrow.up.right"
-        default: return "ellipsis"
+
+    var body: some View {
+        let seats = route.destinations(all:all)
+        let target = seats.firstIndex { $0.id == route.outcomes.last?.seatID } ?? (seats.isEmpty && route.answer != nil ? 0 : nil)
+        let layout = vertical ? AnyLayout(VStackLayout(alignment:.leading,spacing:24)) : AnyLayout(HStackLayout(alignment:.top,spacing:0))
+        VStack(alignment:.leading,spacing:26) {
+            layout {
+                node(0,client,icon:"desktopcomputer")
+                node(1,"Magpie",icon:nil)
+            }.accessibilityElement(children:.ignore)
+                .accessibilityLabel("From \(client) through Magpie.")
+            VStack(spacing:8) {
+                if seats.isEmpty { waiting }
+                ForEach(Array(seats.enumerated()),id:\.element.id) { index, seat in
+                    row(index,seat,target:index == target)
+                }
+            }.padding(.leading,28)
+        }.backgroundPreferenceValue(RoutingNodeBounds.self) { anchors in
+            GeometryReader { proxy in
+                let bounds = anchors.mapValues { proxy[$0] }
+                if let motion {
+                    TimelineView(.animation(minimumInterval:1.0/30.0)) { tick in
+                        canvas(bounds,seats,target,motion.frame(at:tick.date.timeIntervalSinceReferenceDate))
+                    }
+                } else {
+                    canvas(bounds,seats,target,still)
+                }
+            }
         }
     }
 
-    private var tint: Color { frame?.direction == .reply ? RoutingColors.reply : RoutingColors.wire }
-
-    var body: some View {
-        let used = last != nil || route.answer != nil
-        let layout = vertical ? AnyLayout(VStackLayout(alignment:.leading,spacing:0)) : AnyLayout(HStackLayout(alignment:.top,spacing:0))
-        layout {
-            node(0,client,icon:"desktopcomputer",used:true)
-            if vertical { Color.clear.frame(width:36,height:24) }
-            node(1,"Magpie",icon:nil,used:true)
-            if vertical { Color.clear.frame(width:36,height:24) }
-            node(2,destination,icon:destinationIcon,used:used)
-        }.backgroundPreferenceValue(RoutingNodeBounds.self) { anchors in
-            GeometryReader { proxy in
-                let nodes = (0...2).compactMap { index in anchors[index].map { proxy[$0] } }
-                if nodes.count == 3 {
-                    Canvas { context,_ in
-                        context.translateBy(x:8,y:8)
-                        draw(context,nodes,used:used)
-                    }.padding(-8)
-                }
-            }
-        }.accessibilityElement(children:.ignore)
-            .accessibilityLabel("From \(client) through Magpie. Last destination, \(destination).")
-    }
-
-    private func node(_ index: Int, _ title: String, icon: String?, used: Bool) -> some View {
+    private func node(_ index: Int, _ title: String, icon: String?) -> some View {
         let layout = vertical ? AnyLayout(HStackLayout(spacing:10)) : AnyLayout(VStackLayout(spacing:6))
-        let pulse = frame?.pulse(at:index) ?? 0
         return layout {
             ZStack {
                 Circle().fill(MRTheme.raised)
-                Circle().strokeBorder(tint.opacity(0.5 * pulse),lineWidth:1.5)
                 if let icon {
-                    Image(systemName:icon).font(.system(size:16,weight:.semibold))
-                        .foregroundStyle(used ? RoutingColors.wire : Color.secondary)
+                    Image(systemName:icon).font(.system(size:16,weight:.semibold)).foregroundStyle(RoutingColors.wire)
                 } else { MRSignalMark(edge:26) }
-            }.frame(width:36,height:36).scaleEffect(1 + 0.035 * pulse)
+            }.frame(width:36,height:36)
             Text(title).font(.caption.weight(.semibold)).multilineTextAlignment(vertical ? .leading : .center)
                 .lineLimit(vertical ? nil : 2).fixedSize(horizontal:false,vertical:true)
         }.frame(maxWidth:.infinity,alignment:vertical ? .leading : .center)
             .anchorPreference(key:RoutingNodeBounds.self,value:.bounds) { [index:$0] }
     }
 
-    private func draw(_ context: GraphicsContext, _ nodes: [CGRect], used: Bool) {
-        for index in 0...1 {
-            let wire = RoutingWire(vertical:vertical,from:nodes[index],to:nodes[index + 1])
-            let train = index == 1 && frame?.hubOnly == true ? nil : frame
-            wire.track(context,used:index == 0 || used,intensity:train?.intensity ?? 0)
-            guard let train else { continue }
-            for position in train.positions {
-                let local = position * 2 - Double(index)
-                if local > 0 && local < 1 {
-                    wire.comet(context,at:local,reply:train.direction == .reply,tint:tint.opacity(train.intensity))
-                }
+    /// No plan was recorded, or the server is still making one.
+    private var waiting: some View {
+        let text = route.answer.map { MRAccounts.text($0,hidden:hidden) }
+            ?? (route.finished ? String(localized: "Not recorded") : String(localized: "Choosing a provider"))
+        return Label(text,systemImage:"ellipsis").font(.footnote.weight(.semibold))
+            .padding(10).frame(maxWidth:.infinity,alignment:.leading)
+            .background(MRTheme.raised,in:RoundedRectangle(cornerRadius:12))
+            .anchorPreference(key:RoutingNodeBounds.self,value:.bounds) { [2:$0] }
+    }
+
+    private func row(_ index: Int, _ seat: RoutingSeat, target: Bool) -> some View {
+        let name = seat.destination(hidden:hidden)
+        let detail = [seat.account.isEmpty ? "" : seat.label,seat.model].filter { !$0.isEmpty }.joined(separator:" · ")
+        let layout = vertical ? AnyLayout(VStackLayout(alignment:.leading,spacing:6)) : AnyLayout(HStackLayout(spacing:10))
+        return layout {
+            ProviderLogo(icon:seat.icon,size:28)
+            VStack(alignment:.leading,spacing:2) {
+                Text(name).font(.footnote.weight(.semibold))
+                if !detail.isEmpty { Text(MRAccounts.text(detail,hidden:hidden)).font(.caption2).foregroundStyle(.secondary) }
+            }.lineLimit(vertical ? nil : 1)
+            if !vertical { Spacer(minLength:0) }
+            state(seat).font(.caption2.weight(.semibold)).layoutPriority(1)
+        }.padding(8).frame(maxWidth:.infinity,alignment:.leading)
+            .background(MRTheme.raised,in:RoundedRectangle(cornerRadius:12))
+            .overlay {
+                RoundedRectangle(cornerRadius:12)
+                    .strokeBorder(target ? color(seat) : Color.clear,lineWidth:1.2).allowsHitTesting(false)
             }
+            .anchorPreference(key:RoutingNodeBounds.self,value:.bounds) { [index + 2:$0] }
+            .accessibilityElement(children:.combine)
+    }
+
+    @ViewBuilder private func state(_ seat: RoutingSeat) -> some View {
+        let code = seat.status == .failed ? seat.http.map { " · \($0)" } ?? "" : ""
+        let title = !fresh && seat.status == .active ? String(localized: "Last tried") : seat.status.title
+        if let icon = symbol(seat) {
+            Label(title + code,systemImage:icon).foregroundStyle(color(seat))
+        } else {
+            Text(title).foregroundStyle(.secondary)
         }
-        if let frame, let index = frame.arrival {
-            let node = nodes[index]
-            let center = vertical ? CGPoint(x:node.minX+18,y:node.midY) : CGPoint(x:node.midX,y:node.minY+18)
-            let radius = 18 + 7 * CGFloat(frame.wave)
-            let ring = CGRect(x:center.x-radius,y:center.y-radius,width:2*radius,height:2*radius)
-            context.stroke(Path(ellipseIn:ring),with:.color(tint.opacity(0.45 * frame.pulse(at:index))),lineWidth:1.4)
+    }
+
+    private func symbol(_ seat: RoutingSeat) -> String? {
+        switch seat.status {
+        case .answered: return "checkmark.circle.fill"
+        case .active: return "arrow.right.circle"
+        case .failed: return "exclamationmark.triangle.fill"
+        case .canceled: return "xmark.circle"
+        case .resting: return "moon.zzz"
+        default: return nil
+        }
+    }
+
+    private func color(_ seat: RoutingSeat) -> Color {
+        switch seat.status {
+        case .answered: return MRTheme.accent
+        case .failed: return .red
+        case .resting, .canceled: return .secondary
+        default: return RoutingColors.wire
+        }
+    }
+
+    /// Drawn 8 pt past its edges, where the rings need room.
+    private func canvas(_ bounds: [Int:CGRect], _ seats: [RoutingSeat], _ target: Int?, _ frame: RoutingMotion.Frame?) -> some View {
+        Canvas { context, _ in
+            var context = context
+            context.translateBy(x:8,y:8)
+            draw(context,bounds,seats,target,frame)
+        }.padding(-8)
+    }
+
+    private func draw(_ context: GraphicsContext, _ bounds: [Int:CGRect], _ seats: [RoutingSeat], _ target: Int?, _ frame: RoutingMotion.Frame?) {
+        guard let from = bounds[0], let hub = bounds[1] else { return }
+        let tint = frame?.direction == .reply ? RoutingColors.reply : RoutingColors.wire
+        let intensity = frame?.intensity ?? 0
+        let entry = RoutingWire(from:from,hub:hub,vertical:vertical)
+        entry.stroke(context,RoutingColors.wire,intensity)
+
+        var spare = Path()
+        for index in 0..<max(1,seats.count) where index != target {
+            guard let row = bounds[index + 2] else { continue }
+            let wire = RoutingWire(hub:hub,row:row,vertical:vertical)
+            if index < seats.count && seats[index].attempts > 0 { wire.stroke(context,.red.opacity(0.7),0) }
+            else { spare.addPath(wire.path) }
+        }
+        // One stroke for them all, so the shared rail isn't painted darker.
+        context.stroke(spare,with:.color(Color.secondary.opacity(0.35)),lineWidth:1.2)
+
+        let exit = target.flatMap { bounds[$0 + 2] }.map { RoutingWire(hub:hub,row:$0,vertical:vertical) }
+        exit?.stroke(context,RoutingColors.wire,frame?.hubOnly == true ? 0 : intensity)
+
+        guard let frame else { return }
+        for position in frame.positions {
+            let past = position > 0.5
+            let local = position * 2 - (past ? 1 : 0)
+            guard local > 0, local < 1 else { continue }
+            (past ? exit : entry)?.comet(context,at:local,reply:frame.direction == .reply,tint:tint.opacity(intensity))
+        }
+        guard let index = frame.arrival else { return }
+        let ring = tint.opacity(0.6 * frame.pulse(at:index))
+        let grow = CGFloat(frame.wave)
+        if index < 2 {
+            let node = index == 0 ? from : hub
+            let center = CGPoint(x:vertical ? node.minX + 18 : node.midX,y:vertical ? node.midY : node.minY + 18)
+            let radius = 18 + 7 * grow
+            context.stroke(Path(ellipseIn:CGRect(x:center.x - radius,y:center.y - radius,width:2*radius,height:2*radius)),
+                           with:.color(ring),lineWidth:1.4)
+        } else if let row = target.flatMap({ bounds[$0 + 2] }) {
+            context.stroke(Path(roundedRect:row.insetBy(dx:-5*grow,dy:-5*grow),cornerRadius:12 + 5*grow),
+                           with:.color(ring),lineWidth:1.4)
         }
     }
 }
 
 private struct RoutingWire {
-    let vertical: Bool
-    let from, to: CGRect
+    let path: Path
+    let length: CGFloat
+    private let end: CGPoint
+    private let down: Bool
 
-    private var length: CGFloat { vertical ? to.minY - from.maxY : to.midX - from.midX - 44 }
-
-    private func point(_ along: CGFloat, _ across: CGFloat = 0) -> CGPoint {
-        vertical ? CGPoint(x:from.minX+18+across,y:from.maxY+along)
-                 : CGPoint(x:from.midX+22+along,y:from.minY+18+across)
+    /// Client to Magpie.
+    init(from: CGRect, hub: CGRect, vertical: Bool) {
+        let start = vertical ? CGPoint(x:from.minX + 18,y:from.maxY + 2) : CGPoint(x:from.midX + 24,y:from.minY + 18)
+        end = vertical ? CGPoint(x:start.x,y:hub.minY - 3) : CGPoint(x:hub.midX - 25,y:start.y)
+        down = vertical
+        length = max(0,vertical ? end.y - start.y : end.x - start.x)
+        var line = Path()
+        line.move(to:start)
+        line.addLine(to:end)
+        path = line
     }
 
-    func track(_ context: GraphicsContext, used: Bool, intensity: Double) {
-        guard length > 5 else { return }
-        let color = used ? RoutingColors.wire : MRTheme.hairline
+    /// Magpie, down the rail on the left, to one row.
+    init(hub: CGRect, row: CGRect, vertical: Bool) {
+        let start = CGPoint(x:vertical ? hub.minX + 18 : hub.midX,y:hub.maxY + 3)
+        let rail = row.minX - 20
+        let turn = start.y + 10
+        let bend = min(10,(start.x - rail)/2)
+        end = CGPoint(x:row.minX - 3,y:row.midY)
+        down = false
+        length = max(0,start.x - rail) + max(0,end.y - start.y) + (end.x - rail)
         var line = Path()
-        line.move(to:point(2))
-        line.addLine(to:point(length-3))
-        context.stroke(line,with:.color(color.opacity(1 - 0.76 * intensity)),
-                       style:StrokeStyle(lineWidth:2,lineCap:.round,dash:used ? [] : [3,5]))
+        line.move(to:start)
+        line.addQuadCurve(to:CGPoint(x:start.x - bend,y:turn),control:CGPoint(x:start.x,y:turn))
+        line.addLine(to:CGPoint(x:rail + bend,y:turn))
+        line.addQuadCurve(to:CGPoint(x:rail,y:turn + bend),control:CGPoint(x:rail,y:turn))
+        line.addLine(to:CGPoint(x:rail,y:end.y - 8))
+        line.addQuadCurve(to:CGPoint(x:rail + 8,y:end.y),control:CGPoint(x:rail,y:end.y))
+        line.addLine(to:end)
+        path = line
+    }
+
+    func stroke(_ context: GraphicsContext, _ color: Color, _ intensity: Double) {
+        guard length > 5 else { return }
+        context.stroke(path,with:.color(color.opacity(1 - 0.76 * intensity)),
+                       style:StrokeStyle(lineWidth:2,lineCap:.round,lineJoin:.round))
         var arrow = Path()
-        arrow.move(to:point(length-8,-4))
-        arrow.addLine(to:point(length-3))
-        arrow.addLine(to:point(length-8,4))
+        arrow.move(to:CGPoint(x:end.x - (down ? 4 : 5),y:end.y - (down ? 5 : 4)))
+        arrow.addLine(to:end)
+        arrow.addLine(to:CGPoint(x:end.x + (down ? 4 : -5),y:end.y + (down ? -5 : 4)))
         context.stroke(arrow,with:.color(color.opacity(1 - intensity)),
                        style:StrokeStyle(lineWidth:2,lineCap:.round,lineJoin:.round))
     }
@@ -176,14 +273,12 @@ private struct RoutingWire {
     func comet(_ context: GraphicsContext, at progress: Double, reply: Bool, tint: Color) {
         guard length > 5 else { return }
         let fade = min(1,progress / 0.14,(1 - progress) / 0.14)
-        let x = CGFloat(progress) * length
         let radius = min(2.5,length / 14)
-        let stride = min(1.45,length / 36)
+        let stride = min(1.45,length / 36) / length
         for step in 0...5 {
-            let along = x + (reply ? 1 : -1) * CGFloat(step) * stride
-            guard along >= 0 && along <= length else { break }
+            let along = CGFloat(progress) + (reply ? 1 : -1) * CGFloat(step) * stride
+            guard along > 0, along <= 1, let center = path.trimmedPath(from:0,to:along).currentPoint else { break }
             let strength = 1 - Double(step) / 6
-            let center = point(along)
             func fill(_ radius: CGFloat, _ opacity: Double) {
                 let rect = CGRect(x:center.x-radius,y:center.y-radius,width:2*radius,height:2*radius)
                 context.fill(Path(ellipseIn:rect),with:.color(tint.opacity(fade * opacity)))
