@@ -125,6 +125,7 @@ struct RoutingDecision: Identifiable, Equatable, Sendable {
 
     var unused: [RoutingSeat] { seats.filter { $0.attempts == 0 } }
     var title: String { group ?? requested ?? String(localized: "Request") }
+    var answered: Bool { phase == .finished && (answer != nil || outcomes.last?.state == .answered) }
     var answer: String? {
         guard phase == .finished else { return nil }
         if let served { return served }

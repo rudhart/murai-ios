@@ -330,6 +330,31 @@ final class ScreenshotTests: XCTestCase {
     @MainActor func testRoutingHidden() async throws { try await routing("Routing-hidden",hidden:true,fallback:true) }
     @MainActor func testRoutingAccessibility() async throws { try await routing("Routing-accessibility",size:.accessibility2) }
 
+    @MainActor func testMotionFrames() async throws {
+        let samples: [(String,Double,Bool,DynamicTypeSize)] = [
+            ("Motion-request-light",0.72,false,.large),
+            ("Motion-request-dark",0.555,true,.large),
+            ("Motion-reply-light",1.92,false,.large),
+            ("Motion-reply-dark",1.755,true,.large),
+            ("Motion-reply-vertical",1.755,false,.accessibility2),
+            ("Motion-rest",2.5,false,.large)
+        ]
+        for (name,time,dark,size) in samples {
+            try await capture(name,dark:dark,size:size) { api in
+                let snapshot = try await RoutingSnapshot.load(api)
+                let route = try XCTUnwrap(snapshot.featured)
+                var motion = RoutingMotion()
+                motion.observe(.init(route),at:0)
+                let frame = motion.frame(at:time)
+                XCTAssertEqual(frame?.direction,time < 1.2 ? .request : time < 2.4 ? .reply : nil)
+                return RoutingPathFrame(route:route,hidden:false,frame:frame)
+                    .padding(16).routingSurface().padding(16)
+                    .frame(maxWidth:.infinity,maxHeight:.infinity)
+                    .background(MRTheme.canvas)
+            }
+        }
+    }
+
     @MainActor func testFailedDetail() async throws {
         try await capture("Routing-failed-detail") { api in
             let snapshot = try await RoutingSnapshot.load(api)

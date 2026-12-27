@@ -220,6 +220,11 @@ enum RoutingColors {
             ? UIColor(red:0.475,green:0.675,blue:1,alpha:1)
             : UIColor(red:0.114,green:0.341,blue:0.718,alpha:1)
     })
+    static let reply = Color(uiColor:UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red:1,green:0.43,blue:0.45,alpha:1)
+            : UIColor(red:0.82,green:0.12,blue:0.18,alpha:1)
+    })
 }
 extension View {
     func routingSurface() -> some View {
@@ -312,7 +317,7 @@ private extension RoutingDecision {
 
     func statusText(fresh: Bool) -> String {
         if !finished && !fresh { return String(localized: "Last seen in progress") }
-        return phase == .finished && (answer != nil || outcomes.last?.state == .answered) ? String(localized: "Answered") : phase.title
+        return answered ? String(localized: "Answered") : phase.title
     }
 
     var symbol: String {
@@ -514,112 +519,5 @@ private struct RoutingCard: View {
             Text(MRAccounts.text(top,hidden:hideAccounts)).font(.footnote.weight(.medium))
             Text(MRAccounts.text(bottom,hidden:hideAccounts)).font(.caption).foregroundStyle(.secondary)
         }.frame(maxWidth:.infinity,alignment:.leading).padding(.vertical,4).accessibilityElement(children:.combine)
-    }
-}
-
-private struct RoutingPath: View {
-    let route: RoutingDecision
-    let fresh: Bool
-    let hidden: Bool
-    @Environment(\.dynamicTypeSize) private var typeSize
-    private var vertical: Bool { typeSize.isAccessibilitySize }
-    private var last: RoutingAttemptOutcome? { route.outcomes.last }
-    private var destination: String {
-        if let last { return last.destination(hidden:hidden) }
-        if let answer = route.answer { return MRAccounts.text(answer,hidden:hidden) }
-        return route.finished ? String(localized: "Not recorded") : String(localized: "Choosing a provider")
-    }
-    private var client: String { MRAccounts.text(route.client,hidden:hidden) }
-    private var destinationIcon: String {
-        switch last?.state {
-        case .failed: return "exclamationmark.triangle.fill"
-        case .canceled: return "xmark"
-        case .answered: return "checkmark"
-        case .active: return "arrow.up.right"
-        default: return "ellipsis"
-        }
-    }
-
-    var body: some View {
-        let moving = fresh && route.phase == .active
-        let used = last != nil || route.answer != nil
-        let layout = vertical ? AnyLayout(VStackLayout(alignment:.leading,spacing:0)) : AnyLayout(HStackLayout(alignment:.top,spacing:0))
-        layout {
-            node(client,icon:"desktopcomputer",used:true)
-            if vertical { connector(used:true,moving:moving) }
-            node("Magpie",icon:nil,used:true)
-            if vertical { connector(used:used,moving:moving) }
-            node(destination,icon:destinationIcon,used:used)
-        }.background(alignment:.top) {
-            if !vertical {
-                GeometryReader { proxy in
-                    let step = proxy.size.width/3
-                    HStack(spacing:44) {
-                        RoutingWire(used:true,moving:moving)
-                        RoutingWire(used:used,moving:moving)
-                    }.padding(.horizontal,step/2 + 22)
-                }.frame(height:36)
-            }
-        }.accessibilityElement(children:.ignore)
-            .accessibilityLabel("From \(client) through Magpie. Last destination, \(destination).")
-    }
-
-    private func node(_ title: String, icon: String?, used: Bool) -> some View {
-        let layout = vertical ? AnyLayout(HStackLayout(spacing:10)) : AnyLayout(VStackLayout(spacing:6))
-        return layout {
-            ZStack {
-                Circle().fill(MRTheme.raised)
-                if let icon {
-                    Image(systemName:icon).font(.system(size:16,weight:.semibold))
-                        .foregroundStyle(used ? RoutingColors.wire : Color.secondary)
-                } else { MRSignalMark(edge:26) }
-            }.frame(width:36,height:36)
-            Text(title).font(.caption.weight(.semibold)).multilineTextAlignment(vertical ? .leading : .center)
-                .lineLimit(vertical ? nil : 2).fixedSize(horizontal:false,vertical:true)
-        }.frame(maxWidth:.infinity,alignment:vertical ? .leading : .center)
-    }
-
-    private func connector(used: Bool, moving: Bool) -> some View {
-        RoutingWire(used:used,moving:moving,vertical:true).frame(width:36,height:24)
-    }
-}
-
-/// Only the observed path moves, and only while the request is live.
-private struct RoutingWire: View {
-    let used: Bool
-    let moving: Bool
-    var vertical = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var phase
-    @State private var visible = false
-
-    var body: some View {
-        Group {
-            if moving && used && visible && !reduceMotion && phase == .active {
-                TimelineView(.animation(minimumInterval:1.0/20.0)) { tick in
-                    drawing(offset:-(tick.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy:0.7)/0.7)*8)
-                }
-            } else { drawing(offset:0) }
-        }.onAppear { visible = true }.onDisappear { visible = false }
-    }
-
-    private func drawing(offset: Double) -> some View {
-        Canvas { context,size in
-            let length = (vertical ? size.height : size.width) - 3
-            let tint = used ? RoutingColors.wire : MRTheme.hairline
-            func point(_ along: CGFloat, _ across: CGFloat = 0) -> CGPoint {
-                vertical ? CGPoint(x:size.width/2+across,y:along) : CGPoint(x:along,y:size.height/2+across)
-            }
-            var line = Path()
-            line.move(to:point(2))
-            line.addLine(to:point(length))
-            context.stroke(line,with:.color(tint),style:StrokeStyle(lineWidth:2,lineCap:.round,
-                           dash:moving || !used ? [3,5] : [],dashPhase:CGFloat(offset)))
-            var arrow = Path()
-            arrow.move(to:point(length-5,-4))
-            arrow.addLine(to:point(length))
-            arrow.addLine(to:point(length-5,4))
-            context.stroke(arrow,with:.color(tint),style:StrokeStyle(lineWidth:2,lineCap:.round,lineJoin:.round))
-        }
     }
 }
