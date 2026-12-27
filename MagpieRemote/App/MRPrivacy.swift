@@ -46,8 +46,8 @@ final class MRAppPrivacy: ObservableObject {
         var reason: String {
             switch self {
             case .enable: return String(localized: "Protect your Magpie console on this device.")
-            case .disable: return String(localized: "Turn off device authentication for Magpie Remote.")
-            case .unlock: return String(localized: "Unlock Magpie Remote.")
+            case .disable: return String(localized: "Turn off device authentication for Murai.")
+            case .unlock: return String(localized: "Unlock Murai.")
             }
         }
     }
@@ -165,7 +165,7 @@ struct MRPrivacyShield: ViewModifier {
                             ScrollView {
                                 VStack(spacing: 18) {
                                     MRSignalMark(edge: 58)
-                                    Text("Magpie is locked").font(.title2.weight(.semibold))
+                                    Text("Murai is locked").font(.title2.weight(.semibold))
                                     Text("Unlock with your device’s authentication to access the console.")
                                         .foregroundStyle(.secondary)
                                         .multilineTextAlignment(.center)
@@ -184,7 +184,7 @@ struct MRPrivacyShield: ViewModifier {
                                 }.padding(24).frame(maxWidth: .infinity)
                             }.defaultScrollAnchor(.center)
                         } else {
-                            MRSignalMark(edge: 58).accessibilityLabel("Magpie Remote")
+                            MRSignalMark(edge: 58).accessibilityLabel("Murai")
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -200,7 +200,7 @@ private struct MRWorkspace: View {
                 }
             }
             .listStyle(.sidebar)
-            .navigationTitle("Magpie Remote")
+            .navigationTitle("Murai")
             .safeAreaInset(edge: .bottom) {
                 Button { choose(.connections) } label: {
                     MRSidebarConnectionLabel(host: serverHost)

@@ -158,7 +158,7 @@ struct MRRootHeader: ViewModifier {
                     ToolbarItem(placement: .principal) {
                         VStack(spacing: 0) {
                             MagpieAvatar(edge: avatarEdge, animates: animates)
-                            Text("Magpie")
+                            Text("Murai")
                                 .font(.system(size: badgeFont, weight: .semibold))
                                 .foregroundStyle(Color.primary)
                                 .lineLimit(1)

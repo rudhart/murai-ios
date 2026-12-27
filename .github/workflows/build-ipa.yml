@@ -39,12 +39,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           ditto "$app" "$RUNNER_TEMP/ipa/Payload/MagpieRemote.app"
           cd "$RUNNER_TEMP/ipa"
-          zip -qry "MagpieRemote-$version-$build-unsigned.ipa" Payload
+          zip -qry "Murai-$version-$build-unsigned.ipa" Payload
 
       - name: Upload IPA
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: magpie-remote-unsigned-ipa
+          name: murai-unsigned-ipa
           path: ${{ runner.temp }}/ipa/*.ipa
           if-no-files-found: error
           retention-days: 14

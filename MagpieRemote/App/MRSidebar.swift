@@ -105,7 +105,7 @@ struct MRDrawerPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .top : .center, spacing: 8) {
-                Text("Magpie Remote")
+                Text("Murai")
                     .font(.title2.weight(.semibold))
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)

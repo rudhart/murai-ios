@@ -19,7 +19,7 @@ struct MRPreferences: View {
                 HStack(spacing: 14) {
                     MRSignalMark(edge: 52)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Magpie Remote").font(.title3.weight(.semibold))
+                        Text("Murai").font(.title3.weight(.semibold))
                         Text("A remote control for your gateway")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)

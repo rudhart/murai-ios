@@ -2555,12 +2555,12 @@
         }
       }
     },
-    "Magpie Remote" : {
+    "Murai" : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Magpie Remote"
+            "value" : "Murai"
           }
         }
       }
@@ -2665,12 +2665,12 @@
         }
       }
     },
-    "Magpie is locked" : {
+    "Murai is locked" : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Magpie terkunci"
+            "value" : "Murai terkunci"
           }
         }
       }
@@ -5481,12 +5481,12 @@
         }
       }
     },
-    "Turn off device authentication for Magpie Remote." : {
+    "Turn off device authentication for Murai." : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Matikan autentikasi perangkat untuk Magpie Remote."
+            "value" : "Matikan autentikasi perangkat untuk Murai."
           }
         }
       }
@@ -5592,12 +5592,12 @@
         }
       }
     },
-    "Unlock Magpie Remote." : {
+    "Unlock Murai." : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buka kunci Magpie Remote."
+            "value" : "Buka kunci Murai."
           }
         }
       }
