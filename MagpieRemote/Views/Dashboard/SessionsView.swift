@@ -9,7 +9,7 @@ struct RemoteSession: Identifiable {
         self.sessionID = sessionID; self.agent = agent
         let name = raw["name"].stringValue, label = raw["title"].stringValue
         agentName = name.flatMap { $0.isEmpty ? nil : $0 } ?? agent
-        title = label.flatMap { $0.isEmpty ? nil : $0 } ?? "Untitled session"
+        title = label.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "Untitled session")
         input = raw["whole"]["input"].intValue ?? raw["input"].intValue
         output = raw["whole"]["output"].intValue ?? raw["output"].intValue
         subagents = raw["whole"]["subagents"].intValue ?? raw["subagents"].arrayValue?.count
@@ -233,7 +233,7 @@ private struct SessionReader: View {
             lines = output; loaded = true
         } catch {
             guard !Task.isCancelled, ticket == request, sameServer else { return }
-            message = "Magpie couldn’t read this conversation. The agent may not expose its transcript."
+            message = String(localized: "Magpie couldn’t read this conversation. The agent may not expose its transcript.")
         }
     }
 }

@@ -64,7 +64,7 @@ final class RoutingModelsTests: XCTestCase {
         XCTAssertEqual(decision.outcomes.compactMap(\.rank),[1,1,5,7])
         XCTAssertTrue(decision.rerouted)
         XCTAssertEqual(decision.answer,"g")
-        XCTAssertEqual(decision.failures(hidden:false),"A gagal (HTTP 429) → A gagal (HTTP 408) → E gagal (HTTP 503) → pindah ke G")
+        XCTAssertEqual(decision.failures(hidden:false),"A failed (HTTP 429) → A failed (HTTP 408) → E failed (HTTP 503) → moved to G")
         XCTAssertEqual(decision.seats.last?.status,.answered)
         XCTAssertEqual(decision.seats[0].attempts,2)
         XCTAssertEqual(decision.failedAttemptCount,3)
@@ -78,7 +78,7 @@ final class RoutingModelsTests: XCTestCase {
         let snapshot = try trace(#"{"mine":true,"routes":[{"id":10,"done":true,"status":200,"order":[{"id":"a"},{"id":"b"},{"id":"c"},{"id":"d"},{"id":"e"}],"tries":[{"id":"other","model":"m","done":true,"status":200}]}]}"#)
         let decision = try XCTUnwrap(snapshot.routes.first)
         XCTAssertEqual(decision.seats.last?.id,"try-0")
-        XCTAssertEqual(decision.outcomes.last?.provider,"Provider tak diketahui")
+        XCTAssertEqual(decision.outcomes.last?.provider,"Unknown provider")
         XCTAssertNil(decision.outcomes.last?.rank)
         XCTAssertEqual(decision.outcomes.last?.state,.answered)
     }
@@ -133,7 +133,7 @@ final class RoutingModelsTests: XCTestCase {
         XCTAssertNil(snapshot.now)
         XCTAssertNil(snapshot.totals)
         let route = try XCTUnwrap(snapshot.featured)
-        XCTAssertEqual(route.client,"Klien")
+        XCTAssertEqual(route.client,"Client")
         XCTAssertNil(route.agent)
         XCTAssertNil(route.clientName)
         XCTAssertNil(route.callerKeyName)
@@ -183,7 +183,7 @@ final class RoutingModelsTests: XCTestCase {
         XCTAssertFalse(route.rerouted)
         XCTAssertEqual(route.outcomes.map(\.state),[.failed,.answered])
         XCTAssertEqual(route.answer,"model-2")
-        XCTAssertEqual(route.failures(hidden:true),"D•••i gagal → coba lagi di D•••i")
+        XCTAssertEqual(route.failures(hidden:true),"D•••i failed → tried D•••i again")
         XCTAssertFalse(String(describing:snapshot).contains("private"))
     }
 
@@ -194,7 +194,7 @@ final class RoutingModelsTests: XCTestCase {
         let rows = [route(1,"A","P"),route(2,"A","P"),route(3,"B","Q"),route(4,"C","P"),route(5,"D","P"),route(6,"E","Q",done:false),
                     #"{"id":7,"done":false,"agent":"A"}"#]
         let flow = RoutingFlow(try trace(#"{"mine":true,"routes":["# + rows.joined(separator:",") + "]}").routes)
-        XCTAssertEqual(flow.clients.map(\.name),["A","B","C","2 lainnya"])
+        XCTAssertEqual(flow.clients.map(\.name),["A","B","C","2 more"])
         XCTAssertEqual(flow.clients.map(\.count),[3,1,1,2])
         XCTAssertEqual(flow.clients.map(\.live),[true,false,false,true])
         // The failed first try is not where the request ended up.
@@ -205,9 +205,9 @@ final class RoutingModelsTests: XCTestCase {
     }
     func testStrategyNamesAndReadinessForRouting() {
         XCTAssertEqual(["order","smart","manual","asSent"].map(routingStrategy),
-                       ["Berurutan","Otomatis","Manual","asSent"])
+                       ["In order","Automatic","Manual","asSent"])
         XCTAssertEqual([RoutingReadiness.off,.ready,.notReady,.unknown].map(\.title),
-                       ["Nonaktif","Siap","Belum siap","Belum diketahui"])
+                       ["Off","Ready","Not ready","Unknown"])
     }
 
     func testGroupManualSelectionIsStaticAndUsesMemberOrder() throws {

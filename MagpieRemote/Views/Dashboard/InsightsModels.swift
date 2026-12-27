@@ -7,7 +7,7 @@ enum InsightPeriod: String, CaseIterable, Identifiable {
     case today, week = "7d", month = "30d"
     var id: Self { self }
     var label: String {
-        switch self { case .today: return "Today"; case .week: return "7 days"; case .month: return "30 days" }
+        switch self { case .today: return String(localized: "Today"); case .week: return String(localized: "7 days"); case .month: return String(localized: "30 days") }
     }
     var query: [URLQueryItem] { [.init(name: "period", value: rawValue), .init(name: "tz", value: TimeZone.current.identifier)] }
 }
@@ -16,16 +16,37 @@ enum InsightScope: String, CaseIterable, Identifiable {
     // Pinned upstream usage.SourceGateway is "through", not "gateway".
     case gateway = "through", all
     var id: Self { self }
-    var label: String { self == .gateway ? "Gateway only" : "All sources" }
+    var label: String { self == .gateway ? String(localized: "Gateway only") : String(localized: "All sources") }
     var query: URLQueryItem { .init(name: "via", value: rawValue) }
 }
 
 enum InsightIssue: LocalizedError {
     case incompatible
-    var errorDescription: String? { "This Magpie server returned an unsupported response." }
+    var errorDescription: String? { String(localized: "This Magpie server returned an unsupported response.") }
 }
 struct PoolSlice: Identifiable {
     let id: String, name: String, calls: Int
+}
+/// One hour of today, or one day of a longer period.
+struct UsageBucket: Identifiable {
+    let date: Date, tokens: Int
+    var id: Date { date }
+    init?(_ raw: MagpieJSON) {
+        guard let date = InsightFormat.date(raw["time"].stringValue) else { return nil }
+        self.date = date
+        tokens = (raw["input"].intValue ?? 0) + (raw["output"].intValue ?? 0)
+    }
+}
+/// What routing groups cost against each group's priciest member alone.
+struct RoutingSavings {
+    let cost, alone: Double
+    var saved: Double { max(0, alone - cost) }
+    var percent: Double { alone > 0 ? saved / alone : 0 }
+    init?(_ raw: MagpieJSON) {
+        guard let cost = raw["cost"].doubleValue, let alone = raw["alone"].doubleValue,
+              alone - cost >= 0.01 else { return nil }
+        self.cost = cost; self.alone = alone
+    }
 }
 struct PoolSummary {
     let calls, errors, input, output, cacheRead, unpriced: Int?
@@ -34,6 +55,7 @@ struct PoolSummary {
     let cost: Double?
     let partial: Bool
     let busiest: [PoolSlice]
+    let buckets: [UsageBucket]
     init(_ value: MagpieJSON) throws {
         guard value.objectValue != nil, value["calls"].intValue != nil || value["models"].arrayValue != nil else { throw InsightIssue.incompatible }
         calls = value["calls"].intValue; errors = value["errors"].intValue
@@ -41,10 +63,11 @@ struct PoolSummary {
         cacheRead = value["cache_read"].intValue
         cost = value["cost"].doubleValue; unpriced = value["unpriced"].intValue
         partial = InsightFormat.incomplete(value)
+        buckets = (value["series"].arrayValue ?? []).compactMap(UsageBucket.init)
         busiest = (value["models"].arrayValue ?? []).enumerated().compactMap { pair -> PoolSlice? in
             let item = pair.element
             guard let count = item["calls"].intValue, count > 0 else { return nil }
-            let name = item["name"].stringValue ?? item["model"].stringValue ?? item["id"].stringValue ?? "Unlabelled model"
+            let name = item["name"].stringValue ?? item["model"].stringValue ?? item["id"].stringValue ?? String(localized: "Unlabelled model")
             return PoolSlice(id: String(pair.offset) + name, name: name, calls: count)
         }.sorted { $0.calls > $1.calls }.prefix(5).map { $0 }
     }
@@ -59,14 +82,15 @@ enum InsightFormat {
     static func cost(_ n: Double?) -> String {
         n.map { $0.formatted(.currency(code: "USD").precision(.fractionLength(2...4))) } ?? "—"
     }
+    static func dollars(_ n: Double) -> String { n.formatted(.currency(code: "USD").precision(.fractionLength(2))) }
     // The server's unread field may include a private on-host file path.
     static func incomplete(_ value: MagpieJSON) -> Bool {
         value["unread"].stringValue?.isEmpty == false
     }
     static func problem(_ error: Error) -> String {
-        if error is InsightIssue { return "The server response was not compatible with this screen." }
-        if let error = error as? MagpieAPIError { return error.errorDescription ?? "Unable to read Magpie." }
-        return "Couldn’t read this data. Check the connection, server version and access permissions, then retry."
+        if error is InsightIssue { return String(localized: "The server response was not compatible with this screen.") }
+        if let error = error as? MagpieAPIError { return error.errorDescription ?? String(localized: "Unable to read Magpie.") }
+        return String(localized: "Couldn’t read this data. Check the connection, server version and access permissions, then retry.")
     }
 }
 
@@ -92,9 +116,16 @@ struct QuotaWindow: Identifiable, Sendable {
     let name: String
     let reading: QuotaWindowReading
     let reset: Date?
+    /// The vendor's own wording beside a percentage, such as "2.6 / 250".
+    let amount: String?
+    /// Part of what is left that is lost before the reset.
+    let expiring: Double?, expiresAt: Date?
     init(_ raw: MagpieJSON, index: Int) {
         id = index
-        name = raw["name"].stringValue ?? "Quota window"
+        expiring = raw["runsOut"].doubleValue.flatMap { $0 > 0 ? $0 : nil }
+        expiresAt = InsightFormat.date(raw["runsOutAt"].stringValue)
+        amount = raw["used"].doubleValue == nil ? nil : raw["display"].stringValue.flatMap { $0.isEmpty ? nil : $0 }
+        name = raw["name"].stringValue ?? String(localized: "Quota window")
         reset = InsightFormat.date(raw["resetsAt"].stringValue)
         if raw["unlimited"].boolValue == true { reading = .unlimited }
         else if raw["notReadSince"].stringValue != nil { reading = .unmeasured }
@@ -115,9 +146,18 @@ struct QuotaCard: Identifiable, Sendable {
     let name: String, account: String?, balance: String?
     let readAt: Date?, cached: Bool, deferred: Bool, readFailed: Bool
     let windows: [QuotaWindow]
+    let plan: String?, problem: String?, paidUntil: Date?
+    let checkinAt: Date?, checkinOutcome: String?
     init(_ raw: MagpieJSON, index: Int) {
+        plan = raw["plan"].stringValue.flatMap { $0.isEmpty ? nil : $0 }
+        problem = MagpieAPIError.sanitizedServerError(raw["error"].stringValue)
+            ?? MagpieAPIError.sanitizedServerError(raw["readError"].stringValue)
+        // Vendors write "never ends" as the year 9999.
+        paidUntil = InsightFormat.date(raw["until"].stringValue).flatMap { $0 < Date(timeIntervalSinceNow: 20 * 365 * 86_400) ? $0 : nil }
+        checkinAt = InsightFormat.date(raw["checkin"]["at"].stringValue)
+        checkinOutcome = raw["checkin"]["outcome"].stringValue.map(Self.checkin)
         id = (raw["pin"].stringValue ?? "") + ":" + String(index)
-        name = raw["name"].stringValue ?? raw["provider"].stringValue ?? "Provider"
+        name = raw["name"].stringValue ?? raw["provider"].stringValue ?? String(localized: "Provider")
         account = raw["user"].stringValue
         balance = raw["balance"].stringValue
         readAt = InsightFormat.date(raw["readAt"].stringValue) ?? InsightFormat.date(raw["asOf"].stringValue)
@@ -125,6 +165,18 @@ struct QuotaCard: Identifiable, Sendable {
         deferred = raw["readDeferred"].boolValue == true
         readFailed = raw["readError"].stringValue?.isEmpty == false || raw["error"].stringValue?.isEmpty == false
         windows = (raw["windows"].arrayValue ?? []).enumerated().map { QuotaWindow($0.element, index: $0.offset) }
+    }
+}
+extension QuotaCard {
+    static func checkin(_ outcome: String) -> String {
+        switch outcome {
+        case "claimed", "done": return String(localized: "Claimed")
+        case "ineligible": return String(localized: "Not available for this account")
+        case "inactive": return String(localized: "No event running")
+        case "failed": return String(localized: "Check-in failed")
+        case "captcha", "action_required", "own-app": return String(localized: "Needs you to finish it on the provider’s site or app")
+        default: return outcome
+        }
     }
 }
 struct QuotaSnapshot: Sendable {
@@ -153,8 +205,8 @@ struct QuotaSnapshot: Sendable {
 
 struct InsightEmpty: View {
     var icon: String
-    var title: String
-    var note: String
+    var title: LocalizedStringKey
+    var note: LocalizedStringKey
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Image(systemName: icon).font(.title2).foregroundStyle(.secondary).accessibilityHidden(true)
@@ -164,7 +216,7 @@ struct InsightEmpty: View {
     }
 }
 struct InsightValue: View {
-    let title: String, value: String
+    let title: LocalizedStringKey, value: String
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(title).font(.caption).foregroundStyle(.secondary)

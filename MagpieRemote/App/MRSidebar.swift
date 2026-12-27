@@ -51,9 +51,9 @@ struct MRMenuSection: Identifiable {
     var id: String { title }
 
     static let all: [Self] = [
-        .init(title: "Workspace", items: MRDestination.allCases.map { .tab($0) }),
-        .init(title: "Pool", items: [.quotas] + ManageArea.allCases.map { .management($0) }),
-        .init(title: "Settings", items: [.preferences, .connections])
+        .init(title: String(localized: "Workspace"), items: MRDestination.allCases.map { .tab($0) }),
+        .init(title: String(localized: "Pool"), items: [.quotas] + ManageArea.allCases.map { .management($0) }),
+        .init(title: String(localized: "Settings"), items: [.preferences, .connections])
     ]
 }
 

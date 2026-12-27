@@ -1,0 +1,5976 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    " Route to %@." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " Arahkan ke %@."
+          }
+        }
+      }
+    },
+    "%@\n\nRefresh the server state before trying again." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\n\nMuat ulang data server sebelum mencoba lagi."
+          }
+        }
+      }
+    },
+    "%@ active keys or accounts" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kunci atau akun aktif"
+          }
+        }
+      }
+    },
+    "%@ context" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konteks %@"
+          }
+        }
+      }
+    },
+    "%@ errors" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ error"
+          }
+        }
+      }
+    },
+    "%@ expires %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hangus %@"
+          }
+        }
+      }
+    },
+    "%@ failed%@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ gagal%@"
+          }
+        }
+      }
+    },
+    "%@ in progress" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sedang diproses"
+          }
+        }
+      }
+    },
+    "%@ left" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sisa %@"
+          }
+        }
+      }
+    },
+    "%@ less than each group’s priciest model alone: %@ instead of %@." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ lebih hemat daripada selalu memakai model termahal tiap grup: %@, bukan %@."
+          }
+        }
+      }
+    },
+    "%@ loaded · Read %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ dimuat · Dibaca %@"
+          }
+        }
+      }
+    },
+    "%@ output tokens" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ token keluar"
+          }
+        }
+      }
+    },
+    "%@ requests" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ request"
+          }
+        }
+      }
+    },
+    "%@ requests · %@ · %@ cache read" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ request · %@ · %@ dibaca dari cache"
+          }
+        }
+      }
+    },
+    "%@ rerouted" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ dialihkan"
+          }
+        }
+      }
+    },
+    "%@ s" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ dtk"
+          }
+        }
+      }
+    },
+    "%@ tokens" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ token"
+          }
+        }
+      }
+    },
+    "%@ unpriced requests excluded from the estimate." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ request tanpa harga tidak masuk perkiraan."
+          }
+        }
+      }
+    },
+    "%@ will stop serving agents. Magpie may move affected agents to another provider." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ akan berhenti melayani agent. Magpie bisa memindahkan agent terkait ke provider lain."
+          }
+        }
+      }
+    },
+    "%@ will stop serving its tools and providers. Existing routes may be affected." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ akan berhenti menyediakan tool dan provider-nya. Jalur yang ada bisa terpengaruh."
+          }
+        }
+      }
+    },
+    "%@%% used" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@%% terpakai"
+          }
+        }
+      }
+    },
+    "%@, %lld requests" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %lld request"
+          }
+        }
+      }
+    },
+    "%@, and %lld more" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, dan %lld lainnya"
+          }
+        }
+      }
+    },
+    "%@. From %@. No provider yet." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Dari %@. Belum ada provider."
+          }
+        }
+      }
+    },
+    "%@. From %@. To %@." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Dari %@. Ke %@."
+          }
+        }
+      }
+    },
+    "%lld answered" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld dijawab"
+          }
+        }
+      }
+    },
+    "%lld attempts" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld percobaan"
+          }
+        }
+      }
+    },
+    "%lld backups not used" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld cadangan tidak dipakai"
+          }
+        }
+      }
+    },
+    "%lld backups not used yet" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld cadangan belum dipakai"
+          }
+        }
+      }
+    },
+    "%lld failed" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld gagal"
+          }
+        }
+      }
+    },
+    "%lld members" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld anggota"
+          }
+        }
+      }
+    },
+    "%lld models" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld model"
+          }
+        }
+      }
+    },
+    "%lld models." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld model."
+          }
+        }
+      }
+    },
+    "%lld more" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld lainnya"
+          }
+        }
+      }
+    },
+    "%lld new." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld baru."
+          }
+        }
+      }
+    },
+    "%lld no longer listed." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sudah tidak terdaftar."
+          }
+        }
+      }
+    },
+    "%lld on this server" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld di server ini"
+          }
+        }
+      }
+    },
+    "%lld queued" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld diantrekan"
+          }
+        }
+      }
+    },
+    "%lld replies this week" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld jawaban minggu ini"
+          }
+        }
+      }
+    },
+    "%lld requests can’t be shown." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld request tidak bisa ditampilkan."
+          }
+        }
+      }
+    },
+    "%lld.%lld s" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld,%lld dtk"
+          }
+        }
+      }
+    },
+    "1 member" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 anggota"
+          }
+        }
+      }
+    },
+    "1 model." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 model."
+          }
+        }
+      }
+    },
+    "1 reply this week" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 jawaban minggu ini"
+          }
+        }
+      }
+    },
+    "30 days" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 hari"
+          }
+        }
+      }
+    },
+    "7 days" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 hari"
+          }
+        }
+      }
+    },
+    "A remote control for your gateway" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote control untuk gateway-mu"
+          }
+        }
+      }
+    },
+    "A saved Web Key removal is pending. Retry removal before restoring a connection." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penghapusan Web Key tersimpan belum selesai. Coba hapus lagi sebelum memulihkan koneksi."
+          }
+        }
+      }
+    },
+    "API keys" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API key"
+          }
+        }
+      }
+    },
+    "Account" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akun"
+          }
+        }
+      }
+    },
+    "Accounts, keys and model inventory" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akun, key, dan daftar model"
+          }
+        }
+      }
+    },
+    "Across the selected period" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selama periode yang dipilih"
+          }
+        }
+      }
+    },
+    "Actions" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tindakan"
+          }
+        }
+      }
+    },
+    "Active server" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server aktif"
+          }
+        }
+      }
+    },
+    "Add" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambah"
+          }
+        }
+      }
+    },
+    "Add %lld members." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambah %lld anggota."
+          }
+        }
+      }
+    },
+    "Add 1 member." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambah 1 anggota."
+          }
+        }
+      }
+    },
+    "Add models" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambah model"
+          }
+        }
+      }
+    },
+    "Added" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sudah ada"
+          }
+        }
+      }
+    },
+    "Agent" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent"
+          }
+        }
+      }
+    },
+    "Agent assignments" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model tiap agent"
+          }
+        }
+      }
+    },
+    "All sources" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semua sumber"
+          }
+        }
+      }
+    },
+    "Allow HTTP to localhost" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izinkan HTTP ke localhost"
+          }
+        }
+      }
+    },
+    "Allowances" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuota"
+          }
+        }
+      }
+    },
+    "Always use" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selalu pakai"
+          }
+        }
+      }
+    },
+    "Always use the member you pick." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selalu pakai anggota yang kamu pilih."
+          }
+        }
+      }
+    },
+    "Answered" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dijawab"
+          }
+        }
+      }
+    },
+    "Answered after %lld attempts" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dijawab setelah %lld percobaan"
+          }
+        }
+      }
+    },
+    "Answered after a retry" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dijawab setelah dicoba ulang"
+          }
+        }
+      }
+    },
+    "Answered in %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dijawab dalam %@"
+          }
+        }
+      }
+    },
+    "Appearance" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tampilan"
+          }
+        }
+      }
+    },
+    "Assign %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pakai %@"
+          }
+        }
+      }
+    },
+    "Assistant" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asisten"
+          }
+        }
+      }
+    },
+    "Attempts" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Percobaan"
+          }
+        }
+      }
+    },
+    "Attempts in order" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Urutan percobaan"
+          }
+        }
+      }
+    },
+    "Automatic" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otomatis"
+          }
+        }
+      }
+    },
+    "Automatic groups" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grup otomatis"
+          }
+        }
+      }
+    },
+    "Available routes" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jalur yang tersedia"
+          }
+        }
+      }
+    },
+    "Available templates" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Template tersedia"
+          }
+        }
+      }
+    },
+    "Balance" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saldo"
+          }
+        }
+      }
+    },
+    "Before the first change" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sebelum perubahan pertama"
+          }
+        }
+      }
+    },
+    "CONTROL ROOM" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RUANG KENDALI"
+          }
+        }
+      }
+    },
+    "Cached reading." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data dari cache."
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batal"
+          }
+        }
+      }
+    },
+    "Canceled" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dibatalkan"
+          }
+        }
+      }
+    },
+    "Cannot reach Magpie securely. Check the address, certificate, and network." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magpie tidak bisa dijangkau dengan aman. Periksa alamat, sertifikat, dan jaringan."
+          }
+        }
+      }
+    },
+    "Can’t be tested one by one" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak bisa dites satu per satu"
+          }
+        }
+      }
+    },
+    "Can’t open group" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grup tidak bisa dibuka"
+          }
+        }
+      }
+    },
+    "Change %@ for %@ on the server. This updates the host agent’s configuration." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ubah %@ untuk %@ di server. Ini memperbarui konfigurasi agent di host."
+          }
+        }
+      }
+    },
+    "Change %@ for this server. When turned off, agents using a removed group can move to a different model." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ubah %@ untuk server ini. Kalau dimatikan, agent yang memakai grup yang hilang bisa pindah ke model lain."
+          }
+        }
+      }
+    },
+    "Change availability for %@ on %@. Pausing its last key can move agents to another provider." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ubah ketersediaan %@ di %@. Menjeda key terakhir bisa memindahkan agent ke provider lain."
+          }
+        }
+      }
+    },
+    "Change availability for %@ on %@. This can change which account receives the next request." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ubah ketersediaan %@ di %@. Ini bisa mengubah akun yang menerima request berikutnya."
+          }
+        }
+      }
+    },
+    "Change not confirmed" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perubahan belum terkonfirmasi"
+          }
+        }
+      }
+    },
+    "Change strategy from %@ to %@." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganti strategi dari %@ ke %@."
+          }
+        }
+      }
+    },
+    "Change whether agents can use %@. Its members and configuration are kept." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ubah apakah agent bisa memakai %@. Anggota dan pengaturannya tetap disimpan."
+          }
+        }
+      }
+    },
+    "Changed" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diubah"
+          }
+        }
+      }
+    },
+    "Cheapest first" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termurah dulu"
+          }
+        }
+      }
+    },
+    "Check your connection and try again." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Periksa koneksimu lalu coba lagi."
+          }
+        }
+      }
+    },
+    "Check-in failed" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check-in gagal"
+          }
+        }
+      }
+    },
+    "Checking device authentication…" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memeriksa autentikasi perangkat…"
+          }
+        }
+      }
+    },
+    "Choose which model each agent uses" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih model yang dipakai tiap agent"
+          }
+        }
+      }
+    },
+    "Choosing a provider" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memilih provider"
+          }
+        }
+      }
+    },
+    "Choosing a route" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memilih jalur"
+          }
+        }
+      }
+    },
+    "Claimed" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sudah diklaim"
+          }
+        }
+      }
+    },
+    "Client" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klien"
+          }
+        }
+      }
+    },
+    "Close" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutup"
+          }
+        }
+      }
+    },
+    "Close navigation menu" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutup menu navigasi"
+          }
+        }
+      }
+    },
+    "Close this review and confirm the change on the current profile." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutup tinjauan ini dan konfirmasi perubahan di profil yang sekarang."
+          }
+        }
+      }
+    },
+    "Connect" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hubungkan"
+          }
+        }
+      }
+    },
+    "Connect Magpie in Settings to browse recent agent sessions." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hubungkan Magpie di Pengaturan untuk melihat sesi agent terbaru."
+          }
+        }
+      }
+    },
+    "Connect Magpie in Settings to inspect model requests, latency and usage." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hubungkan Magpie di Pengaturan untuk memeriksa request model, latensi, dan pemakaian."
+          }
+        }
+      }
+    },
+    "Connect to Magpie in Settings." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hubungkan ke Magpie lewat Pengaturan."
+          }
+        }
+      }
+    },
+    "Connect your Magpie server in Settings to manage it here." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hubungkan server Magpie-mu di Pengaturan untuk mengelolanya di sini."
+          }
+        }
+      }
+    },
+    "Connect your Magpie server in Settings to see real activity here." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hubungkan server Magpie-mu di Pengaturan untuk melihat aktivitas asli di sini."
+          }
+        }
+      }
+    },
+    "Connect your console" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hubungkan konsolmu"
+          }
+        }
+      }
+    },
+    "Connect your server in Settings." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hubungkan servermu di Pengaturan."
+          }
+        }
+      }
+    },
+    "Connected" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terhubung"
+          }
+        }
+      }
+    },
+    "Connecting…" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menghubungkan…"
+          }
+        }
+      }
+    },
+    "Connection" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koneksi"
+          }
+        }
+      }
+    },
+    "Connection cancelled." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koneksi dibatalkan."
+          }
+        }
+      }
+    },
+    "Console URL" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URL konsol"
+          }
+        }
+      }
+    },
+    "Console Web Key" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web Key konsol"
+          }
+        }
+      }
+    },
+    "Console read %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konsol dibaca %@"
+          }
+        }
+      }
+    },
+    "Conversation" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Percakapan"
+          }
+        }
+      }
+    },
+    "Conversations recorded by Magpie will appear here." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Percakapan yang dicatat Magpie akan muncul di sini."
+          }
+        }
+      }
+    },
+    "Couldn’t load versions" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versi tidak bisa dimuat"
+          }
+        }
+      }
+    },
+    "Couldn’t read %@ from this server. Check your connection and Magpie version." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak bisa membaca %@ dari server ini. Periksa koneksi dan versi Magpie-mu."
+          }
+        }
+      }
+    },
+    "Couldn’t read groups. Pull to try again." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grup belum bisa dibaca. Tarik untuk coba lagi."
+          }
+        }
+      }
+    },
+    "Couldn’t read routes. Pull to try again." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jalur belum bisa dibaca. Tarik untuk coba lagi."
+          }
+        }
+      }
+    },
+    "Couldn’t read this data. Check the connection, server version and access permissions, then retry." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data ini tidak bisa dibaca. Periksa koneksi, versi server, dan izin akses, lalu coba lagi."
+          }
+        }
+      }
+    },
+    "Couldn’t read this total" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total ini tidak bisa dibaca"
+          }
+        }
+      }
+    },
+    "Couldn’t refresh groups. Showing the last read." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grup belum bisa diperbarui. Ini data terakhir."
+          }
+        }
+      }
+    },
+    "Couldn’t verify the console. Check the server address and its Web Key, then retry." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konsol tidak bisa diverifikasi. Periksa alamat server dan Web Key-nya, lalu coba lagi."
+          }
+        }
+      }
+    },
+    "Create a new group from the server’s %@ template. It will be available to agents on this server." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buat grup baru dari template %@ milik server. Grup ini akan tersedia untuk agent di server ini."
+          }
+        }
+      }
+    },
+    "Create a separate copy of %@ with a new name. The original remains unchanged." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buat salinan %@ dengan nama baru. Aslinya tidak berubah."
+          }
+        }
+      }
+    },
+    "Create group" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buat grup"
+          }
+        }
+      }
+    },
+    "Create groups from server-provided templates" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buat grup dari template yang disediakan server"
+          }
+        }
+      }
+    },
+    "Create or copy a group in Manage." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buat atau salin grup di menu Kelola."
+          }
+        }
+      }
+    },
+    "Create routing group" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buat grup routing"
+          }
+        }
+      }
+    },
+    "Create “%@” with %@ using %@." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buat “%@” dengan %@, strategi %@."
+          }
+        }
+      }
+    },
+    "Created" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dibuat"
+          }
+        }
+      }
+    },
+    "Credential removal is pending. The affected connections cannot reconnect until removal succeeds." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penghapusan kredensial belum selesai. Koneksi terkait tidak bisa tersambung lagi sampai penghapusan berhasil."
+          }
+        }
+      }
+    },
+    "Current" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dipakai sekarang"
+          }
+        }
+      }
+    },
+    "Current section: " : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bagian sekarang: "
+          }
+        }
+      }
+    },
+    "Current value" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nilai sekarang"
+          }
+        }
+      }
+    },
+    "Dark" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gelap"
+          }
+        }
+      }
+    },
+    "Data is out of date" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data belum diperbarui"
+          }
+        }
+      }
+    },
+    "Default" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bawaan"
+          }
+        }
+      }
+    },
+    "Default setting" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengaturan bawaan"
+          }
+        }
+      }
+    },
+    "Delete group" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus grup"
+          }
+        }
+      }
+    },
+    "Delete this group. Agents using it may need a new route." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus grup ini. Agent yang memakainya mungkin perlu jalur baru."
+          }
+        }
+      }
+    },
+    "Details" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detail"
+          }
+        }
+      }
+    },
+    "Device authentication is unavailable. Set a device passcode or try again." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autentikasi perangkat tidak tersedia. Atur kode sandi perangkat atau coba lagi."
+          }
+        }
+      }
+    },
+    "Device authentication was not completed. You can try again." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autentikasi perangkat belum selesai. Kamu bisa mencoba lagi."
+          }
+        }
+      }
+    },
+    "Disable group" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nonaktifkan grup"
+          }
+        }
+      }
+    },
+    "Disable plugin" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nonaktifkan plugin"
+          }
+        }
+      }
+    },
+    "Discard changes" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buang perubahan"
+          }
+        }
+      }
+    },
+    "Discard unsaved changes?" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buang perubahan yang belum disimpan?"
+          }
+        }
+      }
+    },
+    "Disconnect" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Putuskan"
+          }
+        }
+      }
+    },
+    "Disconnect from this server?" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Putuskan dari server ini?"
+          }
+        }
+      }
+    },
+    "Dismiss Routing tip" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutup tips Jalur"
+          }
+        }
+      }
+    },
+    "Display" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layar"
+          }
+        }
+      }
+    },
+    "Display name" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nama tampilan"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selesai"
+          }
+        }
+      }
+    },
+    "Drag to reorder. Order matters most for In order. Each test sends one tiny real request and may use a little quota." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geser untuk mengubah urutan. Urutan paling berpengaruh pada strategi Berurutan. Tiap tes mengirim satu request asli kecil dan bisa memakai sedikit kuota."
+          }
+        }
+      }
+    },
+    "Duplicate group" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplikat grup"
+          }
+        }
+      }
+    },
+    "Each message goes to the next member." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiap pesan dikirim ke anggota berikutnya."
+          }
+        }
+      }
+    },
+    "Edit group" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit grup"
+          }
+        }
+      }
+    },
+    "Edit members and strategy" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit anggota dan strategi"
+          }
+        }
+      }
+    },
+    "Enable group" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktifkan grup"
+          }
+        }
+      }
+    },
+    "Enable only if this private HTTPS endpoint authenticates access to Magpie independently (for example, a restricted VPN and trusted gateway). HTTPS alone does not authenticate you. Never use this for a public keyless console." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktifkan hanya jika alamat HTTPS pribadi ini punya autentikasi sendiri untuk akses ke Magpie (misalnya VPN terbatas dan gateway tepercaya). HTTPS saja tidak mengautentikasi kamu. Jangan pernah pakai ini untuk konsol publik tanpa key."
+          }
+        }
+      }
+    },
+    "Enable plugin" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktifkan plugin"
+          }
+        }
+      }
+    },
+    "Enabled" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktif"
+          }
+        }
+      }
+    },
+    "Endpoint has independent access control" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alamat ini punya kontrol akses sendiri"
+          }
+        }
+      }
+    },
+    "Enter a name with 1 to 100 characters." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masukkan nama 1 sampai 100 karakter."
+          }
+        }
+      }
+    },
+    "Enter a new name" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masukkan nama baru"
+          }
+        }
+      }
+    },
+    "Enter the Web Key or explicitly confirm that your private HTTPS endpoint protects Magpie with independent access control." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masukkan Web Key, atau konfirmasi bahwa alamat HTTPS pribadimu melindungi Magpie dengan kontrol akses sendiri."
+          }
+        }
+      }
+    },
+    "Enter the console URL with https:// and its optional mount path. Omit queries, fragments and passwords." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masukkan URL konsol dengan https:// dan path-nya jika ada. Jangan sertakan query, fragment, atau password."
+          }
+        }
+      }
+    },
+    "Errors" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error"
+          }
+        }
+      }
+    },
+    "Estimated cost" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perkiraan biaya"
+          }
+        }
+      }
+    },
+    "Exact server address" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alamat server persis"
+          }
+        }
+      }
+    },
+    "Expected Magpie JSON. Check the web address, Web Key, and any reverse-proxy sign-in." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jawaban server bukan JSON Magpie. Periksa alamat web, Web Key, dan login reverse proxy jika ada."
+          }
+        }
+      }
+    },
+    "Explore" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelajahi"
+          }
+        }
+      }
+    },
+    "Exposed" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ditampilkan"
+          }
+        }
+      }
+    },
+    "Failed" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gagal"
+          }
+        }
+      }
+    },
+    "Failed requests only" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hanya request gagal"
+          }
+        }
+      }
+    },
+    "Fetch models" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ambil daftar model"
+          }
+        }
+      }
+    },
+    "Filter %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cari %@"
+          }
+        }
+      }
+    },
+    "Filter entries" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cari data"
+          }
+        }
+      }
+    },
+    "Filter models" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cari model"
+          }
+        }
+      }
+    },
+    "Find a model, provider or group" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cari model, provider, atau grup"
+          }
+        }
+      }
+    },
+    "Find groups across providers" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cari grup lintas provider"
+          }
+        }
+      }
+    },
+    "Finished" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selesai"
+          }
+        }
+      }
+    },
+    "First token %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token pertama %@"
+          }
+        }
+      }
+    },
+    "First token in %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token pertama dalam %@"
+          }
+        }
+      }
+    },
+    "Flagged by server" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ditandai oleh server"
+          }
+        }
+      }
+    },
+    "Forget" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lupakan"
+          }
+        }
+      }
+    },
+    "Forget %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lupakan %@"
+          }
+        }
+      }
+    },
+    "Forget this server?" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lupakan server ini?"
+          }
+        }
+      }
+    },
+    "Found by Magpie" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ditemukan Magpie"
+          }
+        }
+      }
+    },
+    "Free first" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gratis dulu"
+          }
+        }
+      }
+    },
+    "From %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dari %@"
+          }
+        }
+      }
+    },
+    "From %@ through Magpie. Last destination, %@." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dari %@ lewat Magpie. Tujuan terakhir, %@."
+          }
+        }
+      }
+    },
+    "GROUP SETTINGS" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PENGATURAN GRUP"
+          }
+        }
+      }
+    },
+    "Gateway" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gateway"
+          }
+        }
+      }
+    },
+    "Gateway is off" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gateway tidak aktif"
+          }
+        }
+      }
+    },
+    "Gateway only" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hanya gateway"
+          }
+        }
+      }
+    },
+    "Gateway requests" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request gateway"
+          }
+        }
+      }
+    },
+    "Give back to Magpie" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kembalikan ke Magpie"
+          }
+        }
+      }
+    },
+    "Group discovery and server templates" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pencarian grup dan template server"
+          }
+        }
+      }
+    },
+    "Group name" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nama grup"
+          }
+        }
+      }
+    },
+    "Group templates" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Template grup"
+          }
+        }
+      }
+    },
+    "Groups" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grup"
+          }
+        }
+      }
+    },
+    "HTTP %lld (upstream %lld)" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTTP %lld (upstream %lld)"
+          }
+        }
+      }
+    },
+    "HTTP status" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status HTTP"
+          }
+        }
+      }
+    },
+    "Handed on" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dialihkan"
+          }
+        }
+      }
+    },
+    "Hide account names" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sembunyikan nama akun"
+          }
+        }
+      }
+    },
+    "Hide accounts" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sembunyikan akun"
+          }
+        }
+      }
+    },
+    "Hide app preview in the app switcher" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sembunyikan pratinjau di pengalih app"
+          }
+        }
+      }
+    },
+    "Hide automatic group" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sembunyikan grup otomatis"
+          }
+        }
+      }
+    },
+    "Hide this automatic group. Agents will no longer be able to use it." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sembunyikan grup otomatis ini. Agent tidak bisa memakainya lagi."
+          }
+        }
+      }
+    },
+    "History" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riwayat"
+          }
+        }
+      }
+    },
+    "In order" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berurutan"
+          }
+        }
+      }
+    },
+    "In progress" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sedang diproses"
+          }
+        }
+      }
+    },
+    "In turn" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bergiliran"
+          }
+        }
+      }
+    },
+    "Include groups with just one provider" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sertakan grup dengan satu provider saja"
+          }
+        }
+      }
+    },
+    "Includes local agent session logs as well as gateway records." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termasuk log sesi agent lokal dan catatan gateway."
+          }
+        }
+      }
+    },
+    "Input tokens" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token masuk"
+          }
+        }
+      }
+    },
+    "Inspect and control installed extensions" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Periksa dan atur ekstensi terpasang"
+          }
+        }
+      }
+    },
+    "Installation" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalasi"
+          }
+        }
+      }
+    },
+    "Installed extension" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekstensi terpasang"
+          }
+        }
+      }
+    },
+    "Installed plugins" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plugin terpasang"
+          }
+        }
+      }
+    },
+    "Keep editing" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lanjut mengedit"
+          }
+        }
+      }
+    },
+    "Key %lld" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key %lld"
+          }
+        }
+      }
+    },
+    "Keychain is unavailable. Unlock this device and try again." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keychain tidak tersedia. Buka kunci perangkat ini lalu coba lagi."
+          }
+        }
+      }
+    },
+    "Last %@ requests" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ request terakhir"
+          }
+        }
+      }
+    },
+    "Last check-in" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check-in terakhir"
+          }
+        }
+      }
+    },
+    "Last read at %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terakhir dibaca pukul %@"
+          }
+        }
+      }
+    },
+    "Last read at %@." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terakhir dibaca pukul %@."
+          }
+        }
+      }
+    },
+    "Last seen in progress" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terakhir terlihat sedang diproses"
+          }
+        }
+      }
+    },
+    "Last successful overview read %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ringkasan terakhir dibaca %@"
+          }
+        }
+      }
+    },
+    "Last successful read" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data terakhir yang berhasil dibaca"
+          }
+        }
+      }
+    },
+    "Last tried" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terakhir dicoba"
+          }
+        }
+      }
+    },
+    "Latency" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latensi"
+          }
+        }
+      }
+    },
+    "Latest" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terkini"
+          }
+        }
+      }
+    },
+    "Latest reported version" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versi terbaru yang dilaporkan"
+          }
+        }
+      }
+    },
+    "Least used first" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paling jarang dipakai"
+          }
+        }
+      }
+    },
+    "Ledger unavailable" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catatan tidak tersedia"
+          }
+        }
+      }
+    },
+    "Light" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terang"
+          }
+        }
+      }
+    },
+    "Load 60 older sessions" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muat 60 sesi lebih lama"
+          }
+        }
+      }
+    },
+    "Loading from Magpie…" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memuat dari Magpie…"
+          }
+        }
+      }
+    },
+    "Loading group…" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memuat grup…"
+          }
+        }
+      }
+    },
+    "Loading overview…" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memuat ringkasan…"
+          }
+        }
+      }
+    },
+    "Loading versions…" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memuat versi…"
+          }
+        }
+      }
+    },
+    "MAGPIE REMOTE" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MAGPIE REMOTE"
+          }
+        }
+      }
+    },
+    "Magpie Remote" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magpie Remote"
+          }
+        }
+      }
+    },
+    "Magpie adds these members automatically. They can’t be edited here." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magpie menambahkan anggota ini otomatis. Tidak bisa diedit di sini."
+          }
+        }
+      }
+    },
+    "Magpie asks %@ for its current model list. Picked models that are no longer listed are removed." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magpie meminta daftar model terbaru dari %@. Model pilihan yang sudah tidak terdaftar akan dihapus."
+          }
+        }
+      }
+    },
+    "Magpie check" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemeriksaan Magpie"
+          }
+        }
+      }
+    },
+    "Magpie console Web Key" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web Key konsol Magpie"
+          }
+        }
+      }
+    },
+    "Magpie could not read all usage records. This ledger may be incomplete." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magpie tidak bisa membaca semua catatan pemakaian. Daftar ini mungkin kurang lengkap."
+          }
+        }
+      }
+    },
+    "Magpie could not read all usage records. Totals may be incomplete." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magpie tidak bisa membaca semua catatan pemakaian. Total bisa kurang lengkap."
+          }
+        }
+      }
+    },
+    "Magpie couldn’t read this conversation. The agent may not expose its transcript." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magpie tidak bisa membaca percakapan ini. Agent-nya mungkin tidak menyediakan transkrip."
+          }
+        }
+      }
+    },
+    "Magpie did not accept this Web Key. Use the key for Magpie Web, not a gateway API key." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magpie menolak Web Key ini. Gunakan key untuk Magpie Web, bukan API key gateway."
+          }
+        }
+      }
+    },
+    "Magpie did not confirm the change. Refresh the server state before trying again." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magpie tidak mengonfirmasi perubahan. Muat ulang data server sebelum mencoba lagi."
+          }
+        }
+      }
+    },
+    "Magpie found this group. Saving makes this version yours: members you remove stay out, and new providers of the model can still join. You can give it back to Magpie later." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magpie menemukan grup ini. Setelah disimpan, versi ini jadi milikmu: anggota yang kamu hapus tetap di luar, dan provider baru untuk model ini masih bisa masuk. Kamu bisa mengembalikannya ke Magpie nanti."
+          }
+        }
+      }
+    },
+    "Magpie is locked" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magpie terkunci"
+          }
+        }
+      }
+    },
+    "Magpie may run this installed extension on its host. Enable %@ only if you trust it." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magpie bisa menjalankan ekstensi ini di host-nya. Aktifkan %@ hanya jika kamu memercayainya."
+          }
+        }
+      }
+    },
+    "Magpie probe" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemeriksaan Magpie"
+          }
+        }
+      }
+    },
+    "Magpie returned HTTP %lld." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magpie menjawab HTTP %lld."
+          }
+        }
+      }
+    },
+    "Magpie will replace your changes and manage this group automatically again." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magpie akan mengganti perubahanmu dan mengelola grup ini otomatis lagi."
+          }
+        }
+      }
+    },
+    "Magpie will temporarily take %@ out of the pool. Affected agents may be reassigned." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magpie akan mengeluarkan %@ dari pool sementara. Agent terkait bisa dipindahkan."
+          }
+        }
+      }
+    },
+    "Magpie’s check of the provider’s model list" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magpie memeriksa daftar model provider"
+          }
+        }
+      }
+    },
+    "Magpie’s own check" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemeriksaan Magpie sendiri"
+          }
+        }
+      }
+    },
+    "Magpie’s provider check" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magpie memeriksa provider"
+          }
+        }
+      }
+    },
+    "Manage" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelola"
+          }
+        }
+      }
+    },
+    "Manual" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manual"
+          }
+        }
+      }
+    },
+    "Matched by pattern" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cocok dengan pola"
+          }
+        }
+      }
+    },
+    "Matches the gateway-only totals in Overview." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sama dengan total khusus gateway di Ringkasan."
+          }
+        }
+      }
+    },
+    "May be incomplete" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mungkin kurang lengkap"
+          }
+        }
+      }
+    },
+    "Measurement" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengukuran"
+          }
+        }
+      }
+    },
+    "Member order and manual picks" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Urutan anggota dan pilihan manual"
+          }
+        }
+      }
+    },
+    "Members" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anggota"
+          }
+        }
+      }
+    },
+    "Members in server order" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anggota sesuai urutan server"
+          }
+        }
+      }
+    },
+    "Model" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model"
+          }
+        }
+      }
+    },
+    "Model assignments" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilihan model"
+          }
+        }
+      }
+    },
+    "Model catalog" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Katalog model"
+          }
+        }
+      }
+    },
+    "Model list check" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemeriksaan daftar model"
+          }
+        }
+      }
+    },
+    "Models from %@ will be available to agents again." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model dari %@ akan tersedia lagi untuk agent."
+          }
+        }
+      }
+    },
+    "More" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lainnya"
+          }
+        }
+      }
+    },
+    "More actions for %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tindakan lain untuk %@"
+          }
+        }
+      }
+    },
+    "Most active models" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model paling aktif"
+          }
+        }
+      }
+    },
+    "Motion follows your device’s accessibility settings." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animasi mengikuti pengaturan aksesibilitas perangkatmu."
+          }
+        }
+      }
+    },
+    "Move down" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turunkan"
+          }
+        }
+      }
+    },
+    "Move up" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naikkan"
+          }
+        }
+      }
+    },
+    "Name" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nama"
+          }
+        }
+      }
+    },
+    "Needs you to finish it on the provider’s site or app" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perlu kamu selesaikan di situs atau app provider"
+          }
+        }
+      }
+    },
+    "Never connected (no HTTP reply)" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak pernah tersambung (tanpa jawaban HTTP)"
+          }
+        }
+      }
+    },
+    "New group" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grup baru"
+          }
+        }
+      }
+    },
+    "New name" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nama baru"
+          }
+        }
+      }
+    },
+    "New requests to %@ will go to %@ until you choose another member." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request baru ke %@ akan dikirim ke %@ sampai kamu memilih anggota lain."
+          }
+        }
+      }
+    },
+    "New routing group" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grup routing baru"
+          }
+        }
+      }
+    },
+    "Next" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berikutnya"
+          }
+        }
+      }
+    },
+    "Next reported reset" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset terdekat yang dilaporkan"
+          }
+        }
+      }
+    },
+    "No" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak"
+          }
+        }
+      }
+    },
+    "No HTTP reply" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tanpa jawaban HTTP"
+          }
+        }
+      }
+    },
+    "No answer came back." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada jawaban."
+          }
+        }
+      }
+    },
+    "No attempts recorded." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada percobaan yang tercatat."
+          }
+        }
+      }
+    },
+    "No entries" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada data"
+          }
+        }
+      }
+    },
+    "No event running" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada event berjalan"
+          }
+        }
+      }
+    },
+    "No groups yet" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada grup"
+          }
+        }
+      }
+    },
+    "No longer available" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sudah tidak tersedia"
+          }
+        }
+      }
+    },
+    "No matches" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada yang cocok"
+          }
+        }
+      }
+    },
+    "No matching requests" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada request yang cocok"
+          }
+        }
+      }
+    },
+    "No members" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada anggota"
+          }
+        }
+      }
+    },
+    "No members yet" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada anggota"
+          }
+        }
+      }
+    },
+    "No models" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada model"
+          }
+        }
+      }
+    },
+    "No quota window reported" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada periode kuota yang dilaporkan"
+          }
+        }
+      }
+    },
+    "No reported quotas" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada kuota yang dilaporkan"
+          }
+        }
+      }
+    },
+    "No requests in the last read." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada request di data terakhir."
+          }
+        }
+      }
+    },
+    "No requests yet." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada request."
+          }
+        }
+      }
+    },
+    "No server connected" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum terhubung ke server"
+          }
+        }
+      }
+    },
+    "No sessions yet" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada sesi"
+          }
+        }
+      }
+    },
+    "No text messages on this page." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada pesan teks di halaman ini."
+          }
+        }
+      }
+    },
+    "No versions yet" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada versi"
+          }
+        }
+      }
+    },
+    "Not available for this account" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak tersedia untuk akun ini"
+          }
+        }
+      }
+    },
+    "Not exposed" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ditampilkan"
+          }
+        }
+      }
+    },
+    "Not ready" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum siap"
+          }
+        }
+      }
+    },
+    "Not recorded" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak tercatat"
+          }
+        }
+      }
+    },
+    "Not shown" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak tampil"
+          }
+        }
+      }
+    },
+    "Not tried yet" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum dicoba"
+          }
+        }
+      }
+    },
+    "Not used" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dipakai"
+          }
+        }
+      }
+    },
+    "Nothing here yet" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada apa-apa di sini"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
+    "Off" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nonaktif"
+          }
+        }
+      }
+    },
+    "On" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktif"
+          }
+        }
+      }
+    },
+    "Only for local development. On iPhone, localhost means the iPhone itself. Remote connections require HTTPS." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hanya untuk pengembangan lokal. Di iPhone, localhost berarti iPhone itu sendiri. Koneksi jarak jauh wajib HTTPS."
+          }
+        }
+      }
+    },
+    "Only user and assistant messages are shown. Tool calls and internal traces are omitted. Reading the next page replaces the current page." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hanya pesan pengguna dan asisten yang ditampilkan. Panggilan tool dan jejak internal dilewati. Halaman berikutnya menggantikan halaman ini."
+          }
+        }
+      }
+    },
+    "Open Settings and connect to your Magpie host." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka Pengaturan dan hubungkan ke host Magpie-mu."
+          }
+        }
+      }
+    },
+    "Open live Routing" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka Jalur langsung"
+          }
+        }
+      }
+    },
+    "Open navigation menu" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka menu navigasi"
+          }
+        }
+      }
+    },
+    "Open request details" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka detail request"
+          }
+        }
+      }
+    },
+    "Optional local app lock uses Face ID, Touch ID or device passcode after launch, backgrounding, and when turning the lock off. It does not change your server login. Hiding account names masks account labels and e-mail addresses on screen, while keeping change reviews exact." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunci app ini opsional. Face ID, Touch ID, atau kode sandi perangkat diminta saat app dibuka, setelah app ke latar belakang, dan saat kunci dimatikan. Login servermu tidak berubah. Menyembunyikan nama akun menyamarkan label akun dan alamat email di layar, tapi tinjauan perubahan tetap menampilkan nilai aslinya."
+          }
+        }
+      }
+    },
+    "Outcome" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasil"
+          }
+        }
+      }
+    },
+    "Output tokens" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token keluar"
+          }
+        }
+      }
+    },
+    "Overview" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ringkasan"
+          }
+        }
+      }
+    },
+    "Overview unavailable" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ringkasan tidak tersedia"
+          }
+        }
+      }
+    },
+    "POOL ACTIVITY" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AKTIVITAS POOL"
+          }
+        }
+      }
+    },
+    "Page %lld" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halaman %lld"
+          }
+        }
+      }
+    },
+    "Pause account" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeda akun"
+          }
+        }
+      }
+    },
+    "Pause for one hour" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeda satu jam"
+          }
+        }
+      }
+    },
+    "Pause key" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeda key"
+          }
+        }
+      }
+    },
+    "Pause provider" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeda provider"
+          }
+        }
+      }
+    },
+    "Paused" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dijeda"
+          }
+        }
+      }
+    },
+    "Picked manually" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dipilih manual"
+          }
+        }
+      }
+    },
+    "Plan" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paket"
+          }
+        }
+      }
+    },
+    "Plan ends or renews" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paket berakhir atau diperpanjang"
+          }
+        }
+      }
+    },
+    "Pool" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pool"
+          }
+        }
+      }
+    },
+    "Preferences" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preferensi"
+          }
+        }
+      }
+    },
+    "Previous" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sebelumnya"
+          }
+        }
+      }
+    },
+    "Privacy" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privasi"
+          }
+        }
+      }
+    },
+    "Profile" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil"
+          }
+        }
+      }
+    },
+    "Protect your Magpie console on this device." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lindungi konsol Magpie-mu di perangkat ini."
+          }
+        }
+      }
+    },
+    "Provider" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provider"
+          }
+        }
+      }
+    },
+    "Provider choices" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilihan provider"
+          }
+        }
+      }
+    },
+    "Provider quotas" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuota provider"
+          }
+        }
+      }
+    },
+    "Provider read %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provider dibaca %@"
+          }
+        }
+      }
+    },
+    "Provider read deferred." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pembacaan provider ditunda."
+          }
+        }
+      }
+    },
+    "Provider read failed; values may be cached." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provider gagal dibaca; angkanya mungkin data lama."
+          }
+        }
+      }
+    },
+    "Provider reading time not reported" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waktu baca provider tidak dilaporkan"
+          }
+        }
+      }
+    },
+    "Provider reading times are shown separately when Magpie reports them." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waktu baca tiap provider ditampilkan terpisah jika Magpie melaporkannya."
+          }
+        }
+      }
+    },
+    "Provider test" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes provider"
+          }
+        }
+      }
+    },
+    "Providers" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provider"
+          }
+        }
+      }
+    },
+    "Queued by the provider" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diantrekan oleh provider"
+          }
+        }
+      }
+    },
+    "Queued by the provider · %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diantrekan oleh provider · %@"
+          }
+        }
+      }
+    },
+    "Quota first" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuota dulu"
+          }
+        }
+      }
+    },
+    "Quota unknown" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuota belum diketahui"
+          }
+        }
+      }
+    },
+    "Quota window" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Periode kuota"
+          }
+        }
+      }
+    },
+    "Quotas appear when supported by your provider and Magpie server." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuota muncul jika didukung provider dan server Magpie-mu."
+          }
+        }
+      }
+    },
+    "Quotas unavailable" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuota tidak tersedia"
+          }
+        }
+      }
+    },
+    "Read %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dibaca %@"
+          }
+        }
+      }
+    },
+    "Read %@. New requests can shift page boundaries." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dibaca %@. Request baru bisa menggeser batas halaman."
+          }
+        }
+      }
+    },
+    "Read conversation" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baca percakapan"
+          }
+        }
+      }
+    },
+    "Read next page" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baca halaman berikutnya"
+          }
+        }
+      }
+    },
+    "Reading conversation…" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Membaca percakapan…"
+          }
+        }
+      }
+    },
+    "Reading groups…" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Membaca grup…"
+          }
+        }
+      }
+    },
+    "Reading quotas…" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Membaca kuota…"
+          }
+        }
+      }
+    },
+    "Reading requests…" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Membaca request…"
+          }
+        }
+      }
+    },
+    "Reading sessions…" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Membaca sesi…"
+          }
+        }
+      }
+    },
+    "Ready" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siap"
+          }
+        }
+      }
+    },
+    "Recent sessions" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi terbaru"
+          }
+        }
+      }
+    },
+    "Reconnecting…" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menyambung lagi…"
+          }
+        }
+      }
+    },
+    "Recorded" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tercatat"
+          }
+        }
+      }
+    },
+    "Reduce Motion is enabled in your device settings." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurangi Gerakan aktif di pengaturan perangkatmu."
+          }
+        }
+      }
+    },
+    "Refresh all allowances" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perbarui semua kuota"
+          }
+        }
+      }
+    },
+    "Refresh needed" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perlu dimuat ulang"
+          }
+        }
+      }
+    },
+    "Remove" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus"
+          }
+        }
+      }
+    },
+    "Remove %lld members." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus %lld anggota."
+          }
+        }
+      }
+    },
+    "Remove 1 member." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus 1 anggota."
+          }
+        }
+      }
+    },
+    "Removed" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dihapus"
+          }
+        }
+      }
+    },
+    "Removed from your picks: %@." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dihapus dari pilihanmu: %@."
+          }
+        }
+      }
+    },
+    "Rename" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganti nama"
+          }
+        }
+      }
+    },
+    "Rename model" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganti nama model"
+          }
+        }
+      }
+    },
+    "Rename “%@” to “%@”." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganti nama “%@” menjadi “%@”."
+          }
+        }
+      }
+    },
+    "Renamed" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganti nama"
+          }
+        }
+      }
+    },
+    "Reorder members." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ubah urutan anggota."
+          }
+        }
+      }
+    },
+    "Reported reset %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset yang dilaporkan %@"
+          }
+        }
+      }
+    },
+    "Request" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request"
+          }
+        }
+      }
+    },
+    "Request details" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detail request"
+          }
+        }
+      }
+    },
+    "Request failed" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request gagal"
+          }
+        }
+      }
+    },
+    "Request flow" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arus request"
+          }
+        }
+      }
+    },
+    "Request ledger" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catatan request"
+          }
+        }
+      }
+    },
+    "Request routes" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jalur request"
+          }
+        }
+      }
+    },
+    "Request source" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sumber request"
+          }
+        }
+      }
+    },
+    "Requests" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request"
+          }
+        }
+      }
+    },
+    "Requests · %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request · %@"
+          }
+        }
+      }
+    },
+    "Require device authentication" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wajib autentikasi perangkat"
+          }
+        }
+      }
+    },
+    "Rerouted" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dialihkan"
+          }
+        }
+      }
+    },
+    "Resting" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sedang jeda"
+          }
+        }
+      }
+    },
+    "Restore" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulihkan"
+          }
+        }
+      }
+    },
+    "Restore version" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulihkan versi"
+          }
+        }
+      }
+    },
+    "Restore version %lld" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulihkan versi %lld"
+          }
+        }
+      }
+    },
+    "Restored" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dipulihkan"
+          }
+        }
+      }
+    },
+    "Restored from version %lld" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dipulihkan dari versi %lld"
+          }
+        }
+      }
+    },
+    "Restoring connection…" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memulihkan koneksi…"
+          }
+        }
+      }
+    },
+    "Resume account" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktifkan akun"
+          }
+        }
+      }
+    },
+    "Resume key" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktifkan key"
+          }
+        }
+      }
+    },
+    "Resume provider" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktifkan provider"
+          }
+        }
+      }
+    },
+    "Retry" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coba lagi"
+          }
+        }
+      }
+    },
+    "Retry key removal" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coba hapus key lagi"
+          }
+        }
+      }
+    },
+    "Retry read" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coba baca lagi"
+          }
+        }
+      }
+    },
+    "Retry refresh" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coba muat lagi"
+          }
+        }
+      }
+    },
+    "Return to Sessions and select a conversation on the current server." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kembali ke Sesi dan pilih percakapan di server yang sekarang."
+          }
+        }
+      }
+    },
+    "Review change" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinjau perubahan"
+          }
+        }
+      }
+    },
+    "Review the extension on the host." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Periksa ekstensi ini di host."
+          }
+        }
+      }
+    },
+    "Review this extension on your host before enabling it." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Periksa ekstensi ini di host sebelum mengaktifkannya."
+          }
+        }
+      }
+    },
+    "Route" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jalur"
+          }
+        }
+      }
+    },
+    "Route to this member" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arahkan ke anggota ini"
+          }
+        }
+      }
+    },
+    "Routing" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jalur"
+          }
+        }
+      }
+    },
+    "Routing groups" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grup routing"
+          }
+        }
+      }
+    },
+    "Routing preferences" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preferensi routing"
+          }
+        }
+      }
+    },
+    "Save" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simpan"
+          }
+        }
+      }
+    },
+    "Save group" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simpan grup"
+          }
+        }
+      }
+    },
+    "Saved Web Key removal failed. The removed server cannot reconnect. Unlock this device and retry key removal." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web Key tersimpan gagal dihapus. Server yang dihapus tidak bisa tersambung lagi. Buka kunci perangkat ini lalu coba hapus key lagi."
+          }
+        }
+      }
+    },
+    "Saved by routing · 30 days" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hemat dari routing · 30 hari"
+          }
+        }
+      }
+    },
+    "Saved key removal" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penghapusan key tersimpan"
+          }
+        }
+      }
+    },
+    "Saved key removal pending" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penghapusan key tersimpan tertunda"
+          }
+        }
+      }
+    },
+    "Saved servers" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server tersimpan"
+          }
+        }
+      }
+    },
+    "Search loaded sessions" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cari sesi yang dimuat"
+          }
+        }
+      }
+    },
+    "Search the loaded sessions by title or agent, or load older sessions." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cari sesi yang sudah dimuat berdasarkan judul atau agent, atau muat sesi yang lebih lama."
+          }
+        }
+      }
+    },
+    "Secure connection failed. Use a certificate trusted by this device." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koneksi aman gagal. Gunakan sertifikat yang dipercaya perangkat ini."
+          }
+        }
+      }
+    },
+    "Secure storage is unavailable. Unlock this device and try again." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penyimpanan aman tidak tersedia. Buka kunci perangkat ini lalu coba lagi."
+          }
+        }
+      }
+    },
+    "See each group’s member order, who is ready, and its manual pick." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat urutan anggota, siapa yang siap, dan pilihan manual tiap grup."
+          }
+        }
+      }
+    },
+    "Selected" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dipilih"
+          }
+        }
+      }
+    },
+    "Sends one tiny real request to 1 model and may use a little quota or cost." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengirim satu request asli kecil ke 1 model dan bisa memakai sedikit kuota atau biaya."
+          }
+        }
+      }
+    },
+    "Sends one tiny real request to each of %lld models and may use a little quota or cost." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengirim satu request asli kecil ke masing-masing %lld model dan bisa memakai sedikit kuota atau biaya."
+          }
+        }
+      }
+    },
+    "Server" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server"
+          }
+        }
+      }
+    },
+    "Server changed" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server berganti"
+          }
+        }
+      }
+    },
+    "Server connections" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koneksi server"
+          }
+        }
+      }
+    },
+    "Server connections, %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koneksi server, %@"
+          }
+        }
+      }
+    },
+    "Server reported an error" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server melaporkan error"
+          }
+        }
+      }
+    },
+    "Server template" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Template server"
+          }
+        }
+      }
+    },
+    "Server unreachable. Check the address, Wi-Fi or VPN, then try again." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server tidak terjangkau. Periksa alamat, Wi-Fi, atau VPN, lalu coba lagi."
+          }
+        }
+      }
+    },
+    "Server unreachable. Check the address, network or VPN, then retry." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server tidak terjangkau. Periksa alamat, jaringan, atau VPN, lalu coba lagi."
+          }
+        }
+      }
+    },
+    "Session" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi"
+          }
+        }
+      }
+    },
+    "Sessions" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi"
+          }
+        }
+      }
+    },
+    "Sessions unavailable" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi tidak tersedia"
+          }
+        }
+      }
+    },
+    "Set the display name for %lld on %@. Agent model lists will use this name." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atur nama tampilan %lld di %@. Daftar model agent akan memakai nama ini."
+          }
+        }
+      }
+    },
+    "Settings" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengaturan"
+          }
+        }
+      }
+    },
+    "Show accounts" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tampilkan akun"
+          }
+        }
+      }
+    },
+    "Show all members (%lld)" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat anggota lainnya (%lld)"
+          }
+        }
+      }
+    },
+    "Show more history" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat riwayat lainnya"
+          }
+        }
+      }
+    },
+    "Showing last read" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menampilkan data terakhir"
+          }
+        }
+      }
+    },
+    "Showing last successful list" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menampilkan daftar terakhir yang berhasil dibaca"
+          }
+        }
+      }
+    },
+    "Showing last successful page" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menampilkan halaman terakhir yang berhasil dibaca"
+          }
+        }
+      }
+    },
+    "Showing last successful read" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menampilkan data terakhir yang berhasil dibaca"
+          }
+        }
+      }
+    },
+    "Showing the latest 600 sessions. Use the host console to browse older history." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menampilkan 600 sesi terbaru. Buka konsol di host untuk riwayat yang lebih lama."
+          }
+        }
+      }
+    },
+    "Shown to agents" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tampil ke agent"
+          }
+        }
+      }
+    },
+    "Signed-in accounts" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akun yang login"
+          }
+        }
+      }
+    },
+    "Since midnight in your time zone" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sejak tengah malam di zona waktumu"
+          }
+        }
+      }
+    },
+    "Single-provider groups" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grup satu provider"
+          }
+        }
+      }
+    },
+    "Some readings are still updating. Magpie may finish on the host." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sebagian data masih diperbarui. Magpie mungkin menyelesaikannya di host."
+          }
+        }
+      }
+    },
+    "Speed first" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tercepat dulu"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berhenti"
+          }
+        }
+      }
+    },
+    "Stop testing models" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berhenti mengetes model"
+          }
+        }
+      }
+    },
+    "Strategy" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strategi"
+          }
+        }
+      }
+    },
+    "Subagents" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subagent"
+          }
+        }
+      }
+    },
+    "System" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem"
+          }
+        }
+      }
+    },
+    "Test" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes"
+          }
+        }
+      }
+    },
+    "Test %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes %@"
+          }
+        }
+      }
+    },
+    "Test %lld models" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes %lld model"
+          }
+        }
+      }
+    },
+    "Test %lld models?" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes %lld model?"
+          }
+        }
+      }
+    },
+    "Test 1 model" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes 1 model"
+          }
+        }
+      }
+    },
+    "Test 1 model?" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes 1 model?"
+          }
+        }
+      }
+    },
+    "Test all shown to agents (%lld)" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes semua yang tampil ke agent (%lld)"
+          }
+        }
+      }
+    },
+    "Test times show how long the model took to answer, not a network ping." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waktu tes menunjukkan berapa lama model menjawab, bukan ping jaringan."
+          }
+        }
+      }
+    },
+    "Testing models…" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengetes model…"
+          }
+        }
+      }
+    },
+    "Testing…" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengetes…"
+          }
+        }
+      }
+    },
+    "The active Web Key will be removed from this device. Your Magpie server will not be stopped." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web Key yang aktif akan dihapus dari perangkat ini. Server Magpie-mu tidak akan dihentikan."
+          }
+        }
+      }
+    },
+    "The affected connections are blocked until their saved Web Keys are removed. Unlock your device and retry." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koneksi terkait diblokir sampai Web Key tersimpannya terhapus. Buka kunci perangkatmu lalu coba lagi."
+          }
+        }
+      }
+    },
+    "The app locked while a change was being sent. Pull to refresh to see the result." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App terkunci saat perubahan sedang dikirim. Tarik untuk memuat ulang dan melihat hasilnya."
+          }
+        }
+      }
+    },
+    "The bird opens live Routing." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikon burung membuka Jalur langsung."
+          }
+        }
+      }
+    },
+    "The center Magpie icon opens Routing" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikon Magpie di tengah membuka Jalur"
+          }
+        }
+      }
+    },
+    "The saved Web Key for %@ will be removed from this device." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web Key tersimpan untuk %@ akan dihapus dari perangkat ini."
+          }
+        }
+      }
+    },
+    "The server accepted the change, but its latest state couldn’t be loaded. Pull to refresh instead of repeating the change." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server menerima perubahan, tapi data terbarunya tidak bisa dimuat. Tarik untuk memuat ulang, jangan ulangi perubahannya."
+          }
+        }
+      }
+    },
+    "The server did not return a valid Magpie response." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server tidak memberi jawaban Magpie yang valid."
+          }
+        }
+      }
+    },
+    "The server response exceeded the mobile limit. Try a smaller range." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jawaban server melebihi batas app. Coba rentang yang lebih kecil."
+          }
+        }
+      }
+    },
+    "The server response was not compatible with this screen." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jawaban server tidak cocok dengan layar ini."
+          }
+        }
+      }
+    },
+    "The server took too long to respond. Refresh before repeating a change." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server terlalu lama menjawab. Muat ulang dulu sebelum mengulang perubahan."
+          }
+        }
+      }
+    },
+    "The server took too long to respond. Try again." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server terlalu lama menjawab. Coba lagi."
+          }
+        }
+      }
+    },
+    "The test did not finish." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes tidak selesai."
+          }
+        }
+      }
+    },
+    "This Magpie endpoint is not valid." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endpoint Magpie ini tidak valid."
+          }
+        }
+      }
+    },
+    "This Magpie server returned an unsupported response." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server Magpie ini memberi jawaban yang tidak didukung."
+          }
+        }
+      }
+    },
+    "This connection was closed." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koneksi ini sudah ditutup."
+          }
+        }
+      }
+    },
+    "This entry is no longer on the connected server." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data ini sudah tidak ada di server yang tersambung."
+          }
+        }
+      }
+    },
+    "This group ID is now taken. Choose another name or reopen the editor." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID grup ini sudah dipakai. Pilih nama lain atau buka ulang editornya."
+          }
+        }
+      }
+    },
+    "This group changed on the server after you opened it. Reopen it to see the latest version." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grup ini berubah di server setelah kamu membukanya. Buka ulang untuk melihat versi terbaru."
+          }
+        }
+      }
+    },
+    "This group is no longer available." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grup ini sudah tidak tersedia."
+          }
+        }
+      }
+    },
+    "This group is no longer on the server." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grup ini sudah tidak ada di server."
+          }
+        }
+      }
+    },
+    "This group was removed after you opened it. Return to the group list." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grup ini dihapus setelah kamu membukanya. Kembali ke daftar grup."
+          }
+        }
+      }
+    },
+    "This provider hasn’t reported any models." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provider ini belum melaporkan model apa pun."
+          }
+        }
+      }
+    },
+    "This provider is no longer on the connected server." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provider ini sudah tidak ada di server yang tersambung."
+          }
+        }
+      }
+    },
+    "This provider is paused. %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provider ini dijeda. %@"
+          }
+        }
+      }
+    },
+    "This provider is paused. Resume it to test its models." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provider ini dijeda. Aktifkan untuk mengetes modelnya."
+          }
+        }
+      }
+    },
+    "This server doesn’t support this yet." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server belum mendukung fitur ini."
+          }
+        }
+      }
+    },
+    "This server hasn’t reported any entries." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server ini belum melaporkan data apa pun."
+          }
+        }
+      }
+    },
+    "This server is no longer saved." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server ini sudah tidak tersimpan."
+          }
+        }
+      }
+    },
+    "Time" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waktu"
+          }
+        }
+      }
+    },
+    "Time range" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rentang waktu"
+          }
+        }
+      }
+    },
+    "To %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ke %@"
+          }
+        }
+      }
+    },
+    "Today" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hari ini"
+          }
+        }
+      }
+    },
+    "Tokens" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token"
+          }
+        }
+      }
+    },
+    "Tokens are input plus output; cache reads are counted separately. 7 and 30 days include today." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token adalah jumlah masuk dan keluar; pembacaan cache dihitung terpisah. 7 dan 30 hari termasuk hari ini."
+          }
+        }
+      }
+    },
+    "Tokens per day" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token per hari"
+          }
+        }
+      }
+    },
+    "Tokens per hour" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token per jam"
+          }
+        }
+      }
+    },
+    "Tool" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tool"
+          }
+        }
+      }
+    },
+    "Tools" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tool"
+          }
+        }
+      }
+    },
+    "Total usage" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total pemakaian"
+          }
+        }
+      }
+    },
+    "Try a different search." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coba kata lain."
+          }
+        }
+      }
+    },
+    "Try another period or turn off the failure filter." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coba periode lain atau matikan filter gagal."
+          }
+        }
+      }
+    },
+    "Try free members first." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coba anggota gratis dulu."
+          }
+        }
+      }
+    },
+    "Try the fastest member first." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coba anggota tercepat dulu."
+          }
+        }
+      }
+    },
+    "Try the least used member first." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coba anggota yang paling sedikit dipakai dulu."
+          }
+        }
+      }
+    },
+    "Try the lowest-cost member first." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coba anggota berbiaya terendah dulu."
+          }
+        }
+      }
+    },
+    "Trying now" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sedang dicoba"
+          }
+        }
+      }
+    },
+    "Tune the pool without leaving your phone." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atur pool langsung dari HP."
+          }
+        }
+      }
+    },
+    "Turn off" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matikan"
+          }
+        }
+      }
+    },
+    "Turn off device authentication for Magpie Remote." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matikan autentikasi perangkat untuk Magpie Remote."
+          }
+        }
+      }
+    },
+    "Turn on" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyalakan"
+          }
+        }
+      }
+    },
+    "Unable to read Magpie." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magpie tidak bisa dibaca."
+          }
+        }
+      }
+    },
+    "Unable to refresh" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak bisa memuat ulang"
+          }
+        }
+      }
+    },
+    "Unavailable" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak tersedia"
+          }
+        }
+      }
+    },
+    "Unknown" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum diketahui"
+          }
+        }
+      }
+    },
+    "Unknown provider" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provider tak diketahui"
+          }
+        }
+      }
+    },
+    "Unlabelled model" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model tanpa nama"
+          }
+        }
+      }
+    },
+    "Unlabelled provider" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provider tanpa nama"
+          }
+        }
+      }
+    },
+    "Unlimited" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tanpa batas"
+          }
+        }
+      }
+    },
+    "Unlock" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka kunci"
+          }
+        }
+      }
+    },
+    "Unlock Magpie Remote." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka kunci Magpie Remote."
+          }
+        }
+      }
+    },
+    "Unlock with your device’s authentication to access the console." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka dengan autentikasi perangkatmu untuk mengakses konsol."
+          }
+        }
+      }
+    },
+    "Untitled session" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi tanpa judul"
+          }
+        }
+      }
+    },
+    "Update “%@”." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perbarui “%@”."
+          }
+        }
+      }
+    },
+    "Updated server state." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data server diperbarui."
+          }
+        }
+      }
+    },
+    "Updating page…" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memperbarui halaman…"
+          }
+        }
+      }
+    },
+    "Updating server…" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memperbarui server…"
+          }
+        }
+      }
+    },
+    "Updating sessions…" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memperbarui sesi…"
+          }
+        }
+      }
+    },
+    "Upstream HTTP %lld" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTTP upstream %lld"
+          }
+        }
+      }
+    },
+    "Upstream HTTP status" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status HTTP upstream"
+          }
+        }
+      }
+    },
+    "Usage" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemakaian"
+          }
+        }
+      }
+    },
+    "Usage not measured" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemakaian tidak diukur"
+          }
+        }
+      }
+    },
+    "Use HTTPS for a remote server. HTTP is allowed only for explicit localhost development." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan HTTPS untuk server jarak jauh. HTTP hanya diizinkan untuk pengembangan di localhost."
+          }
+        }
+      }
+    },
+    "Use an HTTPS Magpie web address, or HTTP on the loopback interface." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan alamat web Magpie dengan HTTPS, atau HTTP di localhost."
+          }
+        }
+      }
+    },
+    "Use the account whose quota renews soonest." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pakai akun yang kuotanya paling cepat diperbarui."
+          }
+        }
+      }
+    },
+    "Use the console Web Key, not a provider API key." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan Web Key konsol, bukan API key provider."
+          }
+        }
+      }
+    },
+    "Use the first member until it can’t answer, then try the next." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pakai anggota pertama sampai tidak bisa menjawab, lalu coba berikutnya."
+          }
+        }
+      }
+    },
+    "Use the web address of your running Magpie server." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan alamat web server Magpie-mu yang sedang berjalan."
+          }
+        }
+      }
+    },
+    "Use this server’s custom strategy." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pakai strategi khusus server ini."
+          }
+        }
+      }
+    },
+    "Version %lld will replace the current members and strategy. You can undo this from the version list." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versi %lld akan menggantikan anggota dan strategi sekarang. Kamu bisa membatalkannya dari daftar versi."
+          }
+        }
+      }
+    },
+    "Version %lld · %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versi %lld · %@"
+          }
+        }
+      }
+    },
+    "Version history" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riwayat versi"
+          }
+        }
+      }
+    },
+    "Version unreported" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versi tidak dilaporkan"
+          }
+        }
+      }
+    },
+    "View live gateway decisions and fallback" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat keputusan gateway dan pengalihan secara langsung"
+          }
+        }
+      }
+    },
+    "Waiting for overview data" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menunggu data ringkasan"
+          }
+        }
+      }
+    },
+    "Waiting for provider readings…" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menunggu data provider…"
+          }
+        }
+      }
+    },
+    "Web Key" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web Key"
+          }
+        }
+      }
+    },
+    "Why this couldn’t be read" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kenapa ini tidak bisa dibaca"
+          }
+        }
+      }
+    },
+    "Workspace" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruang kerja"
+          }
+        }
+      }
+    },
+    "Yes" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya"
+          }
+        }
+      }
+    },
+    "You" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamu"
+          }
+        }
+      }
+    },
+    "Your Web Key stays in this device’s Keychain. It is sent only to the console you enter." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web Key-mu tetap di Keychain perangkat ini. Key hanya dikirim ke konsol yang kamu masukkan."
+          }
+        }
+      }
+    },
+    "Your conversations" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Percakapanmu"
+          }
+        }
+      }
+    },
+    "Your pool, at a glance." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pool-mu, sekilas pandang."
+          }
+        }
+      }
+    },
+    "Your pool. Your rules." : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pool-mu. Aturanmu."
+          }
+        }
+      }
+    },
+    "Your request ledger" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catatan request-mu"
+          }
+        }
+      }
+    },
+    "handed to next provider" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dialihkan ke provider berikutnya"
+          }
+        }
+      }
+    },
+    "moved to %@" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pindah ke %@"
+          }
+        }
+      }
+    },
+    "tried %@ again" : {
+      "localizations" : {
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "coba lagi di %@"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

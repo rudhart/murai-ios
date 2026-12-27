@@ -8,8 +8,8 @@ struct LedgerEntry: Identifiable {
 
     init(index: Int, raw: MagpieJSON) {
         id = index
-        provider = raw["providerName"].stringValue ?? raw["provider"].stringValue ?? "Unlabelled provider"
-        model = raw["model"].stringValue ?? "Unlabelled model"
+        provider = raw["providerName"].stringValue ?? raw["provider"].stringValue ?? String(localized: "Unlabelled provider")
+        model = raw["model"].stringValue ?? String(localized: "Unlabelled model")
         agent = raw["agentName"].stringValue ?? raw["agent"].stringValue
         if let t = raw["t"].doubleValue, t > 0 { date = Date(timeIntervalSince1970: t > 10_000_000_000 ? t / 1000 : t) }
         else if let t = raw["t"].stringValue { date = InsightFormat.date(t) }
@@ -35,9 +35,9 @@ struct LedgerEntry: Identifiable {
 
     var checkDescription: String? {
         switch kind {
-        case "model_list": return "Model list check"
-        case "provider_test": return "Provider test"
-        default: return source == "probe" ? "Magpie probe" : nil
+        case "model_list": return String(localized: "Model list check")
+        case "provider_test": return String(localized: "Provider test")
+        default: return source == "probe" ? String(localized: "Magpie probe") : nil
         }
     }
 
@@ -55,7 +55,7 @@ struct LedgerEntry: Identifiable {
     var explanation: String? {
         if !isFailed {
             if let tries, tries > 1 {
-                return tries == 2 ? "Answered after a retry" : "Answered after \(tries) attempts"
+                return tries == 2 ? String(localized: "Answered after a retry") : String(localized: "Answered after \(tries) attempts")
             }
             return nil
         }
@@ -64,23 +64,23 @@ struct LedgerEntry: Identifiable {
             parts.append(checkHeadline)
         }
         if status == 0 {
-            parts.append("Never connected (no HTTP reply)")
+            parts.append(String(localized: "Never connected (no HTTP reply)"))
         } else if let status, status > 0 {
             if let upstreamStatus, upstreamStatus != status {
-                parts.append("HTTP \(status) (upstream \(upstreamStatus))")
+                parts.append(String(localized: "HTTP \(status) (upstream \(upstreamStatus))"))
             } else {
                 parts.append("HTTP \(status)")
             }
         } else if let upstreamStatus {
-            parts.append("Upstream HTTP \(upstreamStatus)")
+            parts.append(String(localized: "Upstream HTTP \(upstreamStatus)"))
         }
         if handedOn {
-            parts.append("handed to next provider")
+            parts.append(String(localized: "handed to next provider"))
         }
         if let tries, tries > 1 {
-            parts.append("\(tries) attempts")
+            parts.append(String(localized: "\(tries) attempts"))
         }
-        let headline = parts.isEmpty ? "Request failed" : parts.joined(separator: " · ")
+        let headline = parts.isEmpty ? String(localized: "Request failed") : parts.joined(separator: " · ")
         if let errorText {
             return "\(headline): \(errorText)"
         }
@@ -93,9 +93,9 @@ struct LedgerEntry: Identifiable {
 
     private var checkHeadline: String? {
         switch kind {
-        case "model_list": return "Magpie’s check of the provider’s model list"
-        case "provider_test": return "Magpie’s provider check"
-        default: return source == "probe" ? "Magpie’s own check" : nil
+        case "model_list": return String(localized: "Magpie’s check of the provider’s model list")
+        case "provider_test": return String(localized: "Magpie’s provider check")
+        default: return source == "probe" ? String(localized: "Magpie’s own check") : nil
         }
     }
 }
@@ -199,7 +199,7 @@ struct UsageView: View {
                                     }.padding(.vertical, 3)
                                 }
                             }
-                        } header: { Text(page.total.map { "Requests · \($0.formatted())" } ?? "Requests") }
+                        } header: { Text(page.total.map { String(localized: "Requests · \($0.formatted())") } ?? String(localized: "Requests")) }
                     }
                     Section {
                         HStack {
@@ -261,11 +261,11 @@ private struct LedgerDetail: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 LabeledContent("Attempts", value: entry.tries.map { $0.formatted() } ?? "—")
-                LabeledContent("Handed on", value: entry.handedOn ? "Yes" : "No")
-                LabeledContent("Magpie check", value: entry.checkDescription ?? "No")
+                LabeledContent("Handed on", value: entry.handedOn ? String(localized: "Yes") : String(localized: "No"))
+                LabeledContent("Magpie check", value: entry.checkDescription ?? String(localized: "No"))
             }
             Section("Measurement") {
-                LabeledContent("HTTP status", value: entry.status == 0 ? "No HTTP reply" : (entry.status.map(String.init) ?? "—"))
+                LabeledContent("HTTP status", value: entry.status == 0 ? String(localized: "No HTTP reply") : (entry.status.map(String.init) ?? "—"))
                 if let upstream = entry.upstreamStatus {
                     LabeledContent("Upstream HTTP status", value: String(upstream))
                 }

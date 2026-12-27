@@ -33,7 +33,7 @@ struct MagpieProfileVault: MagpieProfileStoring {
     }
     enum VaultError: LocalizedError {
         case unavailable
-        var errorDescription: String? { "Secure storage is unavailable. Unlock this device and try again." }
+        var errorDescription: String? { String(localized: "Secure storage is unavailable. Unlock this device and try again.") }
     }
 
     private var selector: [String: Any] {

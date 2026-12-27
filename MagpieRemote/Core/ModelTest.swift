@@ -19,7 +19,7 @@ struct ModelTestResult: Equatable, Sendable {
         let clamped = max(0, ms)
         if clamped < 1000 { return "\(clamped) ms" }
         let tenths = (clamped / 100) + ((clamped % 100) >= 50 ? 1 : 0)
-        return "\(tenths / 10).\(tenths % 10) s"
+        return String(localized: "\(tenths / 10).\(tenths % 10) s")
     }
 
     var symbol: String {
@@ -34,19 +34,19 @@ struct ModelTestResult: Equatable, Sendable {
         switch outcome {
         case .answered:
             if let milliseconds, milliseconds > 0 {
-                return "Answered in \(Self.formatMilliseconds(milliseconds))"
+                return String(localized: "Answered in \(Self.formatMilliseconds(milliseconds))")
             }
-            return "Answered"
+            return String(localized: "Answered")
         case .queued:
             if let message, !message.isEmpty {
                 let lower = message.lowercased()
                 if lower != "queued" && lower != "queued by the provider" {
-                    return "Queued by the provider · \(MRAccounts.text(message, hidden: hideAccounts))"
+                    return String(localized: "Queued by the provider · \(MRAccounts.text(message, hidden: hideAccounts))")
                 }
             }
-            return "Queued by the provider"
+            return String(localized: "Queued by the provider")
         case .failed:
-            var parts = ["Failed"]
+            var parts = [String(localized: "Failed")]
             if let status, status > 0 { parts.append("HTTP \(status)") }
             if let message, !message.isEmpty {
                 parts.append(MRAccounts.text(message, hidden: hideAccounts))
@@ -67,16 +67,16 @@ struct ModelTestResult: Equatable, Sendable {
             }
         }
         var parts: [String] = []
-        if answered > 0 { parts.append("\(answered) answered") }
-        if queued > 0 { parts.append("\(queued) queued") }
-        if failed > 0 { parts.append("\(failed) failed") }
+        if answered > 0 { parts.append(String(localized: "\(answered) answered")) }
+        if queued > 0 { parts.append(String(localized: "\(queued) queued")) }
+        if failed > 0 { parts.append(String(localized: "\(failed) failed")) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     /// Go omits a zero status and an empty error, but always sends `ms`.
     static func project(_ reply: MagpieJSON) -> Self {
         let row = reply["results"][0]
-        guard let ok = row["ok"].boolValue else { return .init(outcome:.failed,message:"No answer came back.") }
+        guard let ok = row["ok"].boolValue else { return .init(outcome:.failed,message:String(localized: "No answer came back.")) }
         let queued = MagpieAPIError.sanitizedServerError(row["queued"].stringValue)
         let isQueued = queued != nil || row["queued"].boolValue == true
         return .init(outcome: isQueued ? .queued : ok ? .answered : .failed,
@@ -97,7 +97,7 @@ struct ModelTestResult: Equatable, Sendable {
             if case let .http(code, detail)? = known, code > 0 {
                 return .init(outcome:.failed,status:code,message:detail)
             }
-            return .init(outcome:.failed,message:known?.serverError ?? known?.errorDescription ?? "The test did not finish.")
+            return .init(outcome:.failed,message:known?.serverError ?? known?.errorDescription ?? String(localized: "The test did not finish."))
         }
     }
 }

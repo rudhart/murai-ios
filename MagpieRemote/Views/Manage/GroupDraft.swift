@@ -66,13 +66,13 @@ struct GroupBaseline: Equatable, Sendable {
         let groups = try latest.groupRows("groups")
         if let original {
             guard let current = groups.first(where: { $0["id"].stringValue == id }) else {
-                throw ManageCatalog.Failure.server("This group was removed after you opened it. Return to the group list.")
+                throw ManageCatalog.Failure.server(String(localized: "This group was removed after you opened it. Return to the group list."))
             }
             guard try Self.configuration(current) == original else {
-                throw ManageCatalog.Failure.server("This group changed on the server after you opened it. Reopen it to see the latest version.")
+                throw ManageCatalog.Failure.server(String(localized: "This group changed on the server after you opened it. Reopen it to see the latest version."))
             }
         } else if try Self.reserved(groups).contains(id.lowercased()) {
-            throw ManageCatalog.Failure.server("This group ID is now taken. Choose another name or reopen the editor.")
+            throw ManageCatalog.Failure.server(String(localized: "This group ID is now taken. Choose another name or reopen the editor."))
         }
     }
 }
@@ -85,15 +85,15 @@ struct GroupStrategy: Identifiable, Sendable {
     init(_ id: String) {
         self.id = id == "smart" ? "" : id
         switch self.id {
-        case "": title = "Quota first"; explanation = "Use the account whose quota renews soonest."
-        case "order": title = "In order"; explanation = "Use the first member until it can’t answer, then try the next."
-        case "rotate": title = "In turn"; explanation = "Each message goes to the next member."
-        case "usage": title = "Least used first"; explanation = "Try the least used member first."
-        case "fast": title = "Speed first"; explanation = "Try the fastest member first."
-        case "cheap": title = "Cheapest first"; explanation = "Try the lowest-cost member first."
-        case "free": title = "Free first"; explanation = "Try free members first."
-        case "manual": title = "Manual"; explanation = "Always use the member you pick."
-        default: title = id; explanation = "Use this server’s custom strategy."
+        case "": title = String(localized: "Quota first"); explanation = String(localized: "Use the account whose quota renews soonest.")
+        case "order": title = String(localized: "In order"); explanation = String(localized: "Use the first member until it can’t answer, then try the next.")
+        case "rotate": title = String(localized: "In turn"); explanation = String(localized: "Each message goes to the next member.")
+        case "usage": title = String(localized: "Least used first"); explanation = String(localized: "Try the least used member first.")
+        case "fast": title = String(localized: "Speed first"); explanation = String(localized: "Try the fastest member first.")
+        case "cheap": title = String(localized: "Cheapest first"); explanation = String(localized: "Try the lowest-cost member first.")
+        case "free": title = String(localized: "Free first"); explanation = String(localized: "Try free members first.")
+        case "manual": title = String(localized: "Manual"); explanation = String(localized: "Always use the member you pick.")
+        default: title = id; explanation = String(localized: "Use this server’s custom strategy.")
         }
     }
 }
@@ -123,7 +123,7 @@ struct GroupChoice: Identifiable, Sendable {
         model = modelName
         if group {
             name = info["name"].groupText ?? catalog["name"].groupText ?? modelID
-            providerName = "Routing groups"
+            providerName = String(localized: "Routing groups")
         } else {
             name = (catalog["name"].groupText ?? modelName) + effort
             providerName = info["name"].groupText ?? catalog["providerName"].groupText ?? providerID
@@ -174,7 +174,7 @@ struct GroupDraft {
         let group: MagpieJSON
         if let recordID {
             guard let row = groups.first(where: { $0["id"].stringValue == recordID }) else {
-                throw ManageCatalog.Failure.server("This group is no longer on the server.")
+                throw ManageCatalog.Failure.server(String(localized: "This group is no longer on the server."))
             }
             group = row
             original = try GroupBaseline.configuration(row)
@@ -269,9 +269,9 @@ struct GroupDraft {
         }
         var review = MRAccounts.text(effect,hidden:hidden)
         if routing == "manual", !selected.isEmpty, selected != initialPick || routing != initialRouting {
-            review += " Route to \(GroupChoice.displayID(selected,hidden:hidden))."
+            review += String(localized: " Route to \(GroupChoice.displayID(selected,hidden:hidden)).")
         }
-        return .init(label:original == nil ? "Create group" : "Save group",
+        return .init(label:original == nil ? String(localized: "Create group") : String(localized: "Save group"),
                      effect:review,path:"/api/groups/save",arguments:body,
                      expects:GroupBaseline(id:id,original:original))
     }
@@ -279,18 +279,18 @@ struct GroupDraft {
     private var effect: String {
         let strategy = GroupStrategy(routing).title
         if original == nil {
-            let count = members.count == 1 ? "1 member" : "\(members.count) members"
-            return "Create “\(cleanName)” with \(count) using \(strategy)."
+            let count = members.count == 1 ? String(localized: "1 member") : String(localized: "\(members.count) members")
+            return String(localized: "Create “\(cleanName)” with \(count) using \(strategy).")
         }
         var changes = [String]()
-        if renamed { changes.append("Rename “\(initialName)” to “\(cleanName)”.") }
-        else { changes.append("Update “\(initialName)”.") }
+        if renamed { changes.append(String(localized: "Rename “\(initialName)” to “\(cleanName)”.")) }
+        else { changes.append(String(localized: "Update “\(initialName)”.")) }
         let old = Set(initialMembers), new = Set(members)
         let added = new.subtracting(old).count, removed = old.subtracting(new).count
-        if added > 0 { changes.append("Add \(added) member\(added == 1 ? "" : "s").") }
-        if removed > 0 { changes.append("Remove \(removed) member\(removed == 1 ? "" : "s").") }
-        if initialMembers.filter(new.contains) != members.filter(old.contains) { changes.append("Reorder members.") }
-        if routing != initialRouting { changes.append("Change strategy from \(GroupStrategy(initialRouting).title) to \(strategy).") }
+        if added > 0 { changes.append(added == 1 ? String(localized: "Add 1 member.") : String(localized: "Add \(added) members.")) }
+        if removed > 0 { changes.append(removed == 1 ? String(localized: "Remove 1 member.") : String(localized: "Remove \(removed) members.")) }
+        if initialMembers.filter(new.contains) != members.filter(old.contains) { changes.append(String(localized: "Reorder members.")) }
+        if routing != initialRouting { changes.append(String(localized: "Change strategy from \(GroupStrategy(initialRouting).title) to \(strategy).")) }
         return changes.joined(separator:" ")
     }
 }
@@ -318,13 +318,13 @@ struct GroupVersion: Identifiable {
             }
             let title: String
             switch kind {
-            case "before": title = "Before the first change"
-            case "created": title = "Created"
-            case "changed": title = "Changed"
-            case "renamed": title = "Renamed"
-            case "restored": title = row["from"].intValue.map { "Restored from version \($0)" } ?? "Restored"
-            case "removed": title = "Removed"
-            case "found": title = "Found by Magpie"
+            case "before": title = String(localized: "Before the first change")
+            case "created": title = String(localized: "Created")
+            case "changed": title = String(localized: "Changed")
+            case "renamed": title = String(localized: "Renamed")
+            case "restored": title = row["from"].intValue.map { String(localized: "Restored from version \($0)") } ?? String(localized: "Restored")
+            case "removed": title = String(localized: "Removed")
+            case "found": title = String(localized: "Found by Magpie")
             default: title = kind
             }
             let group = row["group"]
@@ -334,7 +334,7 @@ struct GroupVersion: Identifiable {
     }
 
     func restore(recordID: String) -> ManageCommand {
-        .init(label:"Restore version",effect:"Version \(id) will replace the current members and strategy. You can undo this from the version list.",
+        .init(label:String(localized: "Restore version"),effect:String(localized: "Version \(id) will replace the current members and strategy. You can undo this from the version list."),
               path:"/api/groups/restore",arguments:["id":.string(recordID),"version":.number(Double(id))],caution:true)
     }
 }

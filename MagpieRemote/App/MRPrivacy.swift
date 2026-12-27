@@ -45,9 +45,9 @@ final class MRAppPrivacy: ObservableObject {
         case enable, disable, unlock
         var reason: String {
             switch self {
-            case .enable: return "Protect your Magpie console on this device."
-            case .disable: return "Turn off device authentication for Magpie Remote."
-            case .unlock: return "Unlock Magpie Remote."
+            case .enable: return String(localized: "Protect your Magpie console on this device.")
+            case .disable: return String(localized: "Turn off device authentication for Magpie Remote.")
+            case .unlock: return String(localized: "Unlock Magpie Remote.")
             }
         }
     }
@@ -106,7 +106,7 @@ final class MRAppPrivacy: ObservableObject {
         let auth = makeAuthenticator()
         guard auth.canAuthenticate() else {
             objectWillChange.send()
-            problem = "Device authentication is unavailable. Set a device passcode or try again."
+            problem = String(localized: "Device authentication is unavailable. Set a device passcode or try again.")
             return
         }
         let id = UUID()
@@ -133,7 +133,7 @@ final class MRAppPrivacy: ObservableObject {
                     }
                 } else {
                     self.objectWillChange.send()
-                    self.problem = "Device authentication was not completed. You can try again."
+                    self.problem = String(localized: "Device authentication was not completed. You can try again.")
                 }
             }
         }

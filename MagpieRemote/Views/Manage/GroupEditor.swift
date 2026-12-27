@@ -35,9 +35,9 @@ struct GroupEditor: View {
             try Task.checkCancellation()
             draft = try GroupDraft(document,recordID:recordID)
         } catch ManageCatalog.Failure.server(let message) {
-            problem = message ?? "This group is no longer available."
+            problem = message ?? String(localized: "This group is no longer available.")
         } catch {
-            if !Task.isCancelled { problem = "Check your connection and try again." }
+            if !Task.isCancelled { problem = String(localized: "Check your connection and try again.") }
         }
     }
 }
@@ -186,7 +186,7 @@ private struct GroupForm: View {
         VStack(alignment:.leading,spacing:4) {
             VStack(alignment:.leading,spacing:4) {
                 Text(choice.title(hidden:hideAccounts)).font(.body.weight(.medium))
-                Text(display(choice.providerName) + (choice.ready ? " · Ready" : " · Unavailable"))
+                Text(display(choice.providerName) + " · " + (choice.ready ? String(localized: "Ready") : String(localized: "Unavailable")))
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             .accessibilityElement(children:.combine)
@@ -380,7 +380,7 @@ struct GroupHistoryView: View {
     }
 
     private func heading(_ version: GroupVersion) -> some View {
-        let count = version.members.count == 1 ? "1 member" : "\(version.members.count) members"
+        let count = version.members.count == 1 ? String(localized: "1 member") : String(localized: "\(version.members.count) members")
         return VStack(alignment:.leading,spacing:5) {
             Text("Version \(version.id) · \(MRAccounts.text(version.title,hidden:hideAccounts))")
                 .font(.headline)

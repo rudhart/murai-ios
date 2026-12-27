@@ -69,32 +69,34 @@ private extension MagpieJSON {
 
 func routingStrategy(_ value: String) -> String {
     switch value {
-    case "order": return "Berurutan"
-    case "smart": return "Otomatis"
-    case "manual": return "Manual"
-    case "": return "Pengaturan bawaan"
+    case "order": return String(localized: "In order")
+    case "smart": return String(localized: "Automatic")
+    case "manual": return String(localized: "Manual")
+    case "": return String(localized: "Default setting")
     default: return value
     }
 }
 
 enum RoutePhase: String, Equatable, Sendable {
-    case routing = "Memilih jalur"
-    case active = "Sedang diproses"
-    case finished = "Selesai"
-    case failed = "Gagal"
-    case canceled = "Dibatalkan"
+    case routing = "Choosing a route"
+    case active = "In progress"
+    case finished = "Finished"
+    case failed = "Failed"
+    case canceled = "Canceled"
+    var title: String { String(localized: String.LocalizationValue(rawValue)) }
 }
 
 enum RouteSeatState: String, Equatable, Sendable {
-    case planned = "Belum dicoba"
-    case notTried = "Tidak dipakai"
-    case resting = "Sedang jeda"
-    case active = "Sedang dicoba"
-    case finished = "Selesai"
-    case observed = "Tercatat"
-    case answered = "Menjawab"
-    case failed = "Gagal"
-    case canceled = "Dibatalkan"
+    case planned = "Not tried yet"
+    case notTried = "Not used"
+    case resting = "Resting"
+    case active = "Trying now"
+    case finished = "Finished"
+    case observed = "Recorded"
+    case answered = "Answered"
+    case failed = "Failed"
+    case canceled = "Canceled"
+    var title: String { String(localized: String.LocalizationValue(rawValue)) }
 }
 
 struct RoutingDecision: Identifiable, Equatable, Sendable {
@@ -102,7 +104,7 @@ struct RoutingDecision: Identifiable, Equatable, Sendable {
     let seq: Int?
     let start: Date?
     let clientName, agent, callerKeyName: String?
-    var client: String { clientName ?? agent ?? "Klien" }
+    var client: String { clientName ?? agent ?? String(localized: "Client") }
     let requested, groupID: String?
     let ms, ttft, tokens, out: Int?
     let cost: Double?
@@ -122,7 +124,7 @@ struct RoutingDecision: Identifiable, Equatable, Sendable {
     var failedAttemptCount: Int { outcomes.filter(\.failed).count }
 
     var unused: [RoutingSeat] { seats.filter { $0.attempts == 0 } }
-    var title: String { group ?? requested ?? "Request" }
+    var title: String { group ?? requested ?? String(localized: "Request") }
     var answer: String? {
         guard phase == .finished else { return nil }
         if let served { return served }
@@ -137,9 +139,9 @@ struct RoutingDecision: Identifiable, Equatable, Sendable {
             let name = attempt.destination(hidden:hidden)
             if attempt.state == .failed {
                 let code = attempt.http.map { " (HTTP \($0))" } ?? ""
-                steps.append(name + " gagal" + code)
+                steps.append(String(localized: "\(name) failed\(code)"))
             } else if let previous, previous.state == .failed {
-                steps.append((previous.seatID == attempt.seatID ? "coba lagi di " : "pindah ke ") + name)
+                steps.append(previous.seatID == attempt.seatID ? String(localized: "tried \(name) again") : String(localized: "moved to \(name)"))
             }
             previous = attempt
         }
@@ -219,7 +221,7 @@ struct RoutingDecision: Identifiable, Equatable, Sendable {
 
         let seats: [RoutingSeat] = order.enumerated().map { index, item -> RoutingSeat in
             let candidate = latest[index]
-            let provider = item["name"].routeText ?? item["provider"].routeText ?? "Provider"
+            let provider = item["name"].routeText ?? item["provider"].routeText ?? String(localized: "Provider")
             let who = item["kind"].stringValue == "key" ? "" : (item["who"].routeText ?? "")
             let quota: Double? = item["known"].boolValue == true ? item["used"].doubleValue.flatMap { $0.isFinite ? (100 - min(100,max(0,$0))) / 100 : nil } : nil
             return .init(id:"order-\(index)", rank:index+1, label:provider, account:who,
@@ -231,7 +233,7 @@ struct RoutingDecision: Identifiable, Equatable, Sendable {
         // Do not discard real attempts omitted from the planned order.
         let unmatched = attempts.indices.filter { seatIndices[$0] == nil }.map { index in
             let tr = attempts[index]
-            return RoutingSeat(id:"try-\(index)",rank:nil,label:"Provider tak diketahui",account:"",
+            return RoutingSeat(id:"try-\(index)",rank:nil,label:String(localized: "Unknown provider"),account:"",
                         model:tr.model,plan:"",status:state(index),http:tr.status.flatMap { $0 > 0 ? $0 : nil },quota:nil,attempts:1)
         }
         let allSeats = seats + unmatched
@@ -240,7 +242,7 @@ struct RoutingDecision: Identifiable, Equatable, Sendable {
             let key = seatIndices[index].map { "order-\($0)" } ?? "try-\(index)"
             let seat = byProjectedID[key]
             return RoutingAttemptOutcome(
-                id:index, seatID:key, rank:seat?.rank, provider:seat?.label ?? "Provider tak diketahui",
+                id:index, seatID:key, rank:seat?.rank, provider:seat?.label ?? String(localized: "Unknown provider"),
                 account:seat?.account ?? "", model:tr.model.isEmpty ? (seat?.model ?? "") : tr.model,
                 ms:tr.ms, served:tr.served,
                 state:state(index), http:tr.status.flatMap { $0 > 0 ? $0 : nil }, failed:tr.failed
@@ -302,12 +304,7 @@ enum RoutingReadiness: String {
     case off = "Off", ready = "Ready", notReady = "Not ready", unknown = "Unknown"
 
     var title: String {
-        switch self {
-        case .off: return "Nonaktif"
-        case .ready: return "Siap"
-        case .notReady: return "Belum siap"
-        case .unknown: return "Belum diketahui"
-        }
+        String(localized: String.LocalizationValue(rawValue))
     }
 
     static func status(off: Bool, ready: Bool?) -> Self {

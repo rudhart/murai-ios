@@ -1,3 +1,4 @@
+import Charts
 import SwiftUI
 
 struct DashboardView: View {
@@ -9,6 +10,7 @@ struct DashboardView: View {
     @State private var window: InsightPeriod = .today
     @State private var readings: [InsightPeriod: Reading] = [:]
     @State private var problems: [InsightPeriod: String] = [:]
+    @State private var savings: RoutingSavings?
     @State private var origin: ObjectIdentifier?
     @State private var checkedAt: Date?
     @State private var loading = false
@@ -42,9 +44,10 @@ struct DashboardView: View {
                             Text("Waiting for overview data").font(.caption).foregroundStyle(.secondary)
                         }
                     }.padding(.vertical, 4)
-                }.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+                }.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
 
                 totals
+                if origin == hostID, let savings { SavingsSection(savings: savings) }
                 Section {
                     Picker("Time range", selection: $window) {
                         ForEach(InsightPeriod.allCases) { Text($0.label).tag($0) }
@@ -61,6 +64,10 @@ struct DashboardView: View {
                 }
                 if let reading {
                     let summary = reading.summary
+                    if summary.buckets.contains(where: { $0.tokens > 0 }) {
+                        Section { UsageChart(buckets: summary.buckets, hourly: window == .today) }
+                            .listRowBackground(MRTheme.surface)
+                    }
                     Section {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(alignment: .top) {
@@ -136,14 +143,22 @@ struct DashboardView: View {
         guard let api = connection.api else { return }
         let host = ObjectIdentifier(api)
         if origin != host {
-            origin = host; readings = [:]; problems = [:]; checkedAt = nil
+            origin = host; readings = [:]; problems = [:]; savings = nil; checkedAt = nil
         }
         let ticket = UUID(); version = ticket; loading = true
         defer { if version == ticket { loading = false } }
         async let today: Void = read(.today, api: api, ticket: ticket)
         async let week: Void = read(.week, api: api, ticket: ticket)
         async let month: Void = read(.month, api: api, ticket: ticket)
-        _ = await (today, week, month)
+        async let saved: Void = readSavings(api: api, ticket: ticket)
+        _ = await (today, week, month, saved)
+    }
+
+    /// An extra: servers without this endpoint simply show no savings.
+    @MainActor private func readSavings(api: MagpieAPI, ticket: UUID) async {
+        guard let raw = try? await api.get("/api/groups/saved", query: [InsightPeriod.month.query[0]]),
+              !Task.isCancelled, ticket == version, connection.api === api else { return }
+        savings = RoutingSavings(raw)
     }
 
     @MainActor private func read(_ period: InsightPeriod, api: MagpieAPI, ticket: UUID) async {
@@ -156,6 +171,69 @@ struct DashboardView: View {
         } catch {
             guard !Task.isCancelled, ticket == version, connection.api === api else { return }
             problems[period] = InsightFormat.problem(error)
+        }
+    }
+}
+
+private struct UsageChart: View {
+    let buckets: [UsageBucket], hourly: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(hourly ? "Tokens per hour" : "Tokens per day").font(.subheadline.weight(.medium))
+            Chart(buckets) { bucket in
+                BarMark(x: .value("Time", bucket.date, unit: hourly ? .hour : .day),
+                        y: .value("Tokens", bucket.tokens))
+                    .foregroundStyle(MRTheme.accent)
+            }
+            .chartYAxis {
+                AxisMarks { value in
+                    AxisGridLine()
+                    AxisValueLabel { if let count = value.as(Int.self) { Text(InsightFormat.count(count)) } }
+                }
+            }
+            .frame(height: 150)
+        }.padding(.vertical, 6)
+    }
+}
+
+private struct SavingsSection: View {
+    let savings: RoutingSavings
+
+    var body: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(InsightFormat.dollars(savings.saved)).font(.title2.weight(.semibold)).monospacedDigit()
+                Text("\(savings.percent.formatted(.percent.precision(.fractionLength(0)))) less than each group’s priciest model alone: \(InsightFormat.dollars(savings.cost)) instead of \(InsightFormat.dollars(savings.alone)).")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }.padding(.vertical, 4).accessibilityElement(children: .combine)
+        } header: { Text("Saved by routing · 30 days") }
+        .listRowBackground(MRTheme.surface)
+    }
+}
+
+/// Plan, check-in and the reason a provider could not be read.
+private struct QuotaCardFacts: View {
+    let card: QuotaCard, hideAccounts: Bool
+
+    var body: some View {
+        if let plan = card.plan { LabeledContent("Plan", value: MRAccounts.text(plan, hidden: hideAccounts)).font(.footnote) }
+        if let date = card.paidUntil {
+            LabeledContent("Plan ends or renews", value: date.formatted(date: .abbreviated, time: .omitted)).font(.footnote)
+        }
+        if let outcome = card.checkinOutcome {
+            LabeledContent("Last check-in") {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(outcome)
+                    if let date = card.checkinAt { Text(date.formatted(date: .abbreviated, time: .omitted)) }
+                }
+            }.font(.footnote)
+        }
+        if let problem = card.problem {
+            VStack(alignment: .leading, spacing: 4) {
+                Label("Why this couldn’t be read", systemImage: "exclamationmark.circle").font(.footnote.weight(.medium))
+                Text(MRAccounts.text(problem, hidden: hideAccounts)).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+            }
         }
     }
 }
@@ -183,7 +261,7 @@ private struct UsageTotalRow: View {
         Text("\(InsightFormat.count(summary?.tokens)) tokens").font(.title3.weight(.semibold)).monospacedDigit()
     }
     private var detail: String {
-        "\(InsightFormat.count(summary?.calls)) requests · \(InsightFormat.cost(summary?.cost)) · \(InsightFormat.count(summary?.cacheRead)) cache read"
+        String(localized: "\(InsightFormat.count(summary?.calls)) requests · \(InsightFormat.cost(summary?.cost)) · \(InsightFormat.count(summary?.cacheRead)) cache read")
     }
 }
 
@@ -250,6 +328,7 @@ struct PoolQuotaView: View {
                             if let account = card.account, !account.isEmpty {
                                 LabeledContent("Account", value: MRAccounts.label(account, hidden: hideAccounts)).font(.footnote)
                             }
+                            QuotaCardFacts(card: card, hideAccounts: hideAccounts)
                             if let balance = card.balance, !balance.isEmpty {
                                 LabeledContent("Balance", value: MRAccounts.text(balance, hidden: hideAccounts))
                             }
@@ -284,9 +363,14 @@ struct PoolQuotaView: View {
             case .percentage(let percent):
                 ProgressView(value: min(100, max(0, percent)), total: 100)
                 Text("\(percent.formatted(.number.precision(.fractionLength(0...1))))% used").foregroundStyle(.secondary)
+                if let amount = window.amount { Text(MRAccounts.text(amount, hidden: hideAccounts)).font(.caption).foregroundStyle(.secondary) }
             case .text(let display): Text(MRAccounts.text(display, hidden: hideAccounts)).font(.subheadline)
             case .unlimited: Text("Unlimited").font(.subheadline)
             case .unmeasured: Text("Usage not measured").font(.caption).foregroundStyle(.secondary)
+            }
+            if let amount = window.expiring, let date = window.expiresAt {
+                Label("\(amount.formatted(.number.precision(.fractionLength(0...1)))) expires \(date.formatted(date: .abbreviated, time: .shortened))", systemImage: "hourglass")
+                    .font(.caption)
             }
             if let date = window.reset {
                 Text("Reported reset \(date.formatted(date: .abbreviated, time: .shortened))").font(.caption).foregroundStyle(.secondary)

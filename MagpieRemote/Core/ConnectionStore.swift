@@ -299,7 +299,7 @@ final class ConnectionStore: ObservableObject {
             let contents = try vault.read()
             show(contents)
             guard pendingDeletion.isEmpty else {
-                message = "A saved Web Key removal is pending. Retry removal before restoring a connection."
+                message = String(localized: "A saved Web Key removal is pending. Retry removal before restoring a connection.")
                 return
             }
             guard let entry = contents.entries.first(where: { $0.id == contents.selected }) else { return }
@@ -320,7 +320,7 @@ final class ConnectionStore: ObservableObject {
         do {
             guard !isDeleting, !isConnecting, pendingDeletion.isEmpty else { return false }
             guard let entry = try vault.read().entries.first(where: { $0.id == id }) else {
-                message = "This server is no longer saved."; return false
+                message = String(localized: "This server is no longer saved."); return false
             }
             return await attemptConnect(address: entry.address, webKey: entry.webKey,
                                         allowLocalHTTP: entry.allowLoopbackHTTP,
@@ -420,7 +420,7 @@ final class ConnectionStore: ObservableObject {
             show(contents)
             message = nil
         } catch {
-            message = "Saved Web Key removal failed. The removed server cannot reconnect. Unlock this device and retry key removal."
+            message = String(localized: "Saved Web Key removal failed. The removed server cannot reconnect. Unlock this device and retry key removal.")
         }
     }
 
@@ -478,29 +478,29 @@ final class ConnectionStore: ObservableObject {
     private static func displayError(_ error: Error) -> String {
         if let e = error as? AddressError {
             switch e {
-            case .invalid: return "Enter the console URL with https:// and its optional mount path. Omit queries, fragments and passwords."
-            case .insecure: return "Use HTTPS for a remote server. HTTP is allowed only for explicit localhost development."
-            case .missingIdentity: return "Enter the Web Key or explicitly confirm that your private HTTPS endpoint protects Magpie with independent access control."
+            case .invalid: return String(localized: "Enter the console URL with https:// and its optional mount path. Omit queries, fragments and passwords.")
+            case .insecure: return String(localized: "Use HTTPS for a remote server. HTTP is allowed only for explicit localhost development.")
+            case .missingIdentity: return String(localized: "Enter the Web Key or explicitly confirm that your private HTTPS endpoint protects Magpie with independent access control.")
             }
         }
-        if error is MagpieProfileVault.VaultError { return "Keychain is unavailable. Unlock this device and try again." }
+        if error is MagpieProfileVault.VaultError { return String(localized: "Keychain is unavailable. Unlock this device and try again.") }
         if let e = error as? MagpieAPIError {
-            if case let .http(code, _) = e { return "Magpie returned HTTP \(code)." }
+            if case let .http(code, _) = e { return String(localized: "Magpie returned HTTP \(code).") }
             if let description = e.errorDescription { return description }
         }
-        if error is CancellationError { return "Connection cancelled." }
+        if error is CancellationError { return String(localized: "Connection cancelled.") }
         if let urlError = error as? URLError {
             switch urlError.code {
             case .notConnectedToInternet, .cannotFindHost, .cannotConnectToHost, .networkConnectionLost:
-                return "Server unreachable. Check the address, Wi-Fi or VPN, then try again."
-            case .timedOut: return "The server took too long to respond. Try again."
+                return String(localized: "Server unreachable. Check the address, Wi-Fi or VPN, then try again.")
+            case .timedOut: return String(localized: "The server took too long to respond. Try again.")
             case .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasUnknownRoot,
                  .serverCertificateHasBadDate, .serverCertificateNotYetValid:
-                return "Secure connection failed. Use a certificate trusted by this device."
-            case .cancelled: return "Connection cancelled."
+                return String(localized: "Secure connection failed. Use a certificate trusted by this device.")
+            case .cancelled: return String(localized: "Connection cancelled.")
             default: break
             }
         }
-        return "Couldn’t verify the console. Check the server address and its Web Key, then retry."
+        return String(localized: "Couldn’t verify the console. Check the server address and its Web Key, then retry.")
     }
 }

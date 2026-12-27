@@ -61,7 +61,7 @@ final class ManageStore: ObservableObject {
     private var ticket = UUID()
     // The screen outlives the lock, so its rows may predate the change. A
     // problem disables every action until the next successful load.
-    private static let lockedMidChange = "The app locked while a change was being sent. Pull to refresh to see the result."
+    private static let lockedMidChange = String(localized: "The app locked while a change was being sent. Pull to refresh to see the result.")
     let area: ManageArea
     let api: MagpieAPI
     init(_ area: ManageArea, api: MagpieAPI) { self.area = area; self.api = api }
@@ -75,7 +75,7 @@ final class ManageStore: ObservableObject {
             entries = list; loaded = true; problem = nil
         } catch {
             guard !Task.isCancelled, id == ticket else { return }
-            problem = "Couldn’t read \(area.title.lowercased()) from this server. Check your connection and Magpie version."
+            problem = String(localized: "Couldn’t read \(area.title.lowercased()) from this server. Check your connection and Magpie version.")
         }
     }
 
@@ -105,7 +105,7 @@ final class ManageStore: ObservableObject {
         } catch {
             guard active.api === api else { return }
             guard !privacy.locked else { problem = Self.lockedMidChange; return }
-            notice = .init(title:"Change not confirmed", text: ManageCatalog.mutationFailureMessage(for: error))
+            notice = .init(title:String(localized: "Change not confirmed"), text: ManageCatalog.mutationFailureMessage(for: error))
             await load()
             return
         }
@@ -113,11 +113,11 @@ final class ManageStore: ObservableObject {
         await load()
         guard active.api === api, !privacy.locked else { return }
         if problem != nil {
-            notice = .init(title:"Refresh needed",text:"The server accepted the change, but its latest state couldn’t be loaded. Pull to refresh instead of repeating the change.")
+            notice = .init(title:String(localized: "Refresh needed"),text:String(localized: "The server accepted the change, but its latest state couldn’t be loaded. Pull to refresh instead of repeating the change."))
         } else if let note {
             notice = .init(title:op.label,text:note)
         } else {
-            UIAccessibility.post(notification:.announcement, argument:"Updated server state.")
+            UIAccessibility.post(notification:.announcement, argument:String(localized: "Updated server state."))
         }
     }
 }

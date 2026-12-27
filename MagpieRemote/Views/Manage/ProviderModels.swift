@@ -42,13 +42,13 @@ struct ModelSpeed: Equatable, Sendable {
     var summary: String? {
         var parts: [String] = []
         if let ttft = ttftMilliseconds, ttft > 0 {
-            parts.append("First token \(ModelTestResult.formatMilliseconds(ttft))")
+            parts.append(String(localized: "First token \(ModelTestResult.formatMilliseconds(ttft))"))
         }
         if let tps = tokensPerSecond, let text = Self.formatTokensPerSecond(tps) {
             parts.append(text)
         }
         if let replies, replies > 0 {
-            parts.append(replies == 1 ? "1 reply this week" : "\(replies) replies this week")
+            parts.append(replies == 1 ? String(localized: "1 reply this week") : String(localized: "\(replies) replies this week"))
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
@@ -204,7 +204,7 @@ struct ProviderModelsView: View {
     }
 
     nonisolated static func testUnavailableReason(entry: ManageEntry, lines: [ManageLine]) -> String? {
-        let paused = entry.status == "Paused"
+        let paused = entry.status == ManageCatalog.paused
         let allBlockedReason: String?
         if let first = lines.first?.modelTest, !first.isEmpty,
            lines.allSatisfy({ $0.modelTest == first }) {
@@ -213,17 +213,17 @@ struct ProviderModelsView: View {
             allBlockedReason = nil
         }
         if paused, let allBlockedReason {
-            return "This provider is paused. \(allBlockedReason)"
+            return String(localized: "This provider is paused. \(allBlockedReason)")
         }
         if paused {
-            return "This provider is paused. Resume it to test its models."
+            return String(localized: "This provider is paused. Resume it to test its models.")
         }
         return allBlockedReason
     }
 
     nonisolated static func testAllMessage(count: Int) -> String {
-        let target = count == 1 ? "1 model" : "each of \(count) models"
-        return "Sends one tiny real request to \(target) and may use a little quota or cost."
+        count == 1 ? String(localized: "Sends one tiny real request to 1 model and may use a little quota or cost.")
+            : String(localized: "Sends one tiny real request to each of \(count) models and may use a little quota or cost.")
     }
 
     private var locked: Bool { privacy.locked || (lockPreference && !privacy.enabled) }
@@ -311,11 +311,11 @@ struct ProviderModelsView: View {
     var body: some View {
         observedList
             .confirmationDialog(
-                "Test \(testableShown.count) \(testableShown.count == 1 ? "model" : "models")?",
+                testableShown.count == 1 ? "Test 1 model?" : "Test \(testableShown.count) models?",
                 isPresented: confirmingTestAll,
                 titleVisibility: .visible
             ) {
-                Button("Test \(testableShown.count) \(testableShown.count == 1 ? "model" : "models")") {
+                Button(testableShown.count == 1 ? "Test 1 model" : "Test \(testableShown.count) models") {
                     startTestAll()
                 }
                 Button("Cancel", role: .cancel) {}
@@ -366,7 +366,7 @@ struct ProviderModelsView: View {
         if let reason = unavailableReason {
             Section {
                 HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: entry?.status == "Paused" ? "pause.circle" : "info.circle")
+                    Image(systemName: entry?.status == ManageCatalog.paused ? "pause.circle" : "info.circle")
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
                     Text(MRAccounts.text(reason, hidden: hideAccounts))
@@ -418,7 +418,7 @@ struct ProviderModelsView: View {
         }
     }
 
-    private func modelSection(title: String, lines: [ManageLine], showFooter: Bool) -> some View {
+    private func modelSection(title: LocalizedStringKey, lines: [ManageLine], showFooter: Bool) -> some View {
         Section {
             ForEach(lines) { row in
                 ProviderModelRow(

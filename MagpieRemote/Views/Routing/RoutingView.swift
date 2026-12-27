@@ -2,20 +2,20 @@ import SwiftUI
 import UIKit
 
 private enum RoutingSegment: String, CaseIterable, Identifiable {
-    case live = "Terkini"
-    case groups = "Grup"
+    case live, groups
     var id: Self { self }
+    var title: LocalizedStringKey { self == .live ? "Latest" : "Groups" }
 }
 enum RoutingFeedStatus: Equatable {
     case loading, live, offline, stale, unsupported, unavailable
     var title: String {
         switch self {
-        case .loading: return "Menghubungkan…"
-        case .live: return "Terhubung"
-        case .offline: return "Gateway tidak aktif"
-        case .stale: return "Data belum diperbarui"
-        case .unsupported: return "Server belum mendukung fitur ini."
-        case .unavailable: return "Jalur belum bisa dibaca. Tarik untuk coba lagi."
+        case .loading: return String(localized: "Connecting…")
+        case .live: return String(localized: "Connected")
+        case .offline: return String(localized: "Gateway is off")
+        case .stale: return String(localized: "Data is out of date")
+        case .unsupported: return String(localized: "This server doesn’t support this yet.")
+        case .unavailable: return String(localized: "Couldn’t read routes. Pull to try again.")
         }
     }
 }
@@ -113,19 +113,19 @@ struct RoutingView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment:.leading,spacing:16) {
-                Picker("Jalur request",selection:$segment) {
-                    ForEach(RoutingSegment.allCases) { Text($0.rawValue).tag($0) }
+                Picker("Request routes",selection:$segment) {
+                    ForEach(RoutingSegment.allCases) { Text($0.title).tag($0) }
                 }.pickerStyle(.segmented)
                 if connection.api == nil {
-                    ContentUnavailableView("Belum terhubung ke server",systemImage:"antenna.radiowaves.left.and.right",
-                                           description:Text("Hubungkan ke Magpie lewat Pengaturan."))
+                    ContentUnavailableView("No server connected",systemImage:"antenna.radiowaves.left.and.right",
+                                           description:Text("Connect to Magpie in Settings."))
                 } else if segment == .live {
                     liveFeed
                 } else { groupFeed }
             }.padding(.horizontal,16).padding(.bottom,24).frame(maxWidth:760)
             .frame(maxWidth:.infinity)
         }
-        .background(MRTheme.canvas).navigationTitle("Jalur request")
+        .background(MRTheme.canvas).navigationTitle("Request routes")
         .privacySensitive()
         .sheet(item:$selection) { selected in
             let current = store.snapshot?.routes.first { $0.id == selected.id }
@@ -166,23 +166,23 @@ struct RoutingView: View {
         RoutingCard(route:featured,feed:feed,omitted:snapshot?.omittedRoutes ?? 0,lastRead:store.lastTrace)
             .id(featured?.id)
         if let totals = snapshot?.totals {
-            let values = [totals.requests.map { "\($0.formatted()) request" },
-                          totals.rerouted.map { "\($0.formatted()) dialihkan" },
-                          totals.errors.map { "\($0.formatted()) error" }]
+            let values = [totals.requests.map { String(localized: "\($0.formatted()) requests") },
+                          totals.rerouted.map { String(localized: "\($0.formatted()) rerouted") },
+                          totals.errors.map { String(localized: "\($0.formatted()) errors") }]
             Text(values.compactMap { $0 }.joined(separator:"  ·  "))
                 .font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
                 .frame(maxWidth:.infinity)
         }
         if let snapshot, snapshot.routes.count > 1 {
-            Text("Riwayat").font(.headline).accessibilityAddTraits(.isHeader)
+            Text("History").font(.headline).accessibilityAddTraits(.isHeader)
             let others = snapshot.routes.lazy.filter { $0.id != featured?.id }
             ForEach(Array(others.prefix(showCount))) { route in
                 Button { selection = route } label: {
                     RoutingHistoryRow(route:route,fresh:fresh)
-                }.buttonStyle(.plain).accessibilityHint("Buka detail request")
+                }.buttonStyle(.plain).accessibilityHint("Open request details")
             }
             if snapshot.routes.count - 1 > showCount {
-                Button("Lihat riwayat lainnya") { showCount += 12 }
+                Button("Show more history") { showCount += 12 }
                     .buttonStyle(.bordered).frame(maxWidth:.infinity,minHeight:44)
             }
         }
@@ -190,25 +190,25 @@ struct RoutingView: View {
 
     @ViewBuilder private var groupFeed: some View {
         VStack(alignment:.leading,spacing:8) {
-            Text("PENGATURAN GRUP").font(.caption2.weight(.bold)).tracking(1.4).foregroundStyle(MRTheme.accent)
-            Text("Jalur yang tersedia").font(.title3.weight(.semibold))
-            Text("Lihat urutan anggota, siapa yang siap, dan pilihan manual tiap grup.")
+            Text("GROUP SETTINGS").font(.caption2.weight(.bold)).tracking(1.4).foregroundStyle(MRTheme.accent)
+            Text("Available routes").font(.title3.weight(.semibold))
+            Text("See each group’s member order, who is ready, and its manual pick.")
                 .font(.subheadline).foregroundStyle(.secondary)
             if let update = store.lastGroups {
-                Text("Terakhir dibaca pukul \(update.formatted(date:.omitted,time:.standard))").font(.caption2).foregroundStyle(.secondary)
+                Text("Last read at \(update.formatted(date:.omitted,time:.standard))").font(.caption2).foregroundStyle(.secondary)
             }
             if store.groupsProblem {
-                Label(store.topology == nil ? "Grup belum bisa dibaca. Tarik untuk coba lagi." : "Grup belum bisa diperbarui. Ini data terakhir.",
+                Label(store.topology == nil ? "Couldn’t read groups. Pull to try again." : "Couldn’t refresh groups. Showing the last read.",
                       systemImage:"exclamationmark.triangle").font(.footnote).foregroundStyle(.secondary)
             }
         }.padding(18).frame(maxWidth:.infinity,alignment:.leading).routingSurface()
         if let groups = store.topology?.groups {
             if groups.isEmpty {
-                ContentUnavailableView("Belum ada grup",systemImage:"arrow.triangle.branch",description:Text("Buat atau salin grup di menu Kelola."))
+                ContentUnavailableView("No groups yet",systemImage:"arrow.triangle.branch",description:Text("Create or copy a group in Manage."))
             } else {
                 ForEach(groups) { group in RoutingTopologyCard(group:group) }
             }
-        } else if store.loadingGroups { ProgressView("Membaca grup…").frame(maxWidth:.infinity) }
+        } else if store.loadingGroups { ProgressView("Reading groups…").frame(maxWidth:.infinity) }
     }
 }
 
@@ -273,10 +273,10 @@ private struct RoutingTopologyCard: View {
                             if !member.provider.isEmpty && member.provider != member.title {
                                 Text(MRAccounts.text(member.provider,hidden:hideAccounts)).font(.caption).foregroundStyle(.secondary)
                             }
-                            Text(member.off ? "Nonaktif" : member.selected ? "Dipilih manual" : RoutingReadiness.status(off:false,ready:member.ready).title)
+                            Text(member.off ? RoutingReadiness.off.title : member.selected ? String(localized: "Picked manually") : RoutingReadiness.status(off:false,ready:member.ready).title)
                                 .font(.caption.weight(.medium)).foregroundStyle(member.selected ? MRTheme.accent : Color.secondary)
                             if let count = member.accounts {
-                                Text("\(count.formatted()) kunci atau akun aktif").font(.caption2).foregroundStyle(.secondary)
+                                Text("\(count.formatted()) active keys or accounts").font(.caption2).foregroundStyle(.secondary)
                             }
                         }.padding(10).frame(maxWidth:.infinity,alignment:.leading).background(MRTheme.raised,in:RoundedRectangle(cornerRadius:12)).padding(.vertical,4)
                     }.padding(.leading,wide ? 40 : 25).background(alignment:.leading) {
@@ -284,10 +284,10 @@ private struct RoutingTopologyCard: View {
                     }.fixedSize(horizontal:false,vertical:true).accessibilityElement(children:.combine)
                 }
             }
-            if members.isEmpty { Text("Belum ada anggota").font(.caption).foregroundStyle(.secondary) }
+            if members.isEmpty { Text("No members yet").font(.caption).foregroundStyle(.secondary) }
             if group.members.count > shown {
                 Button { shown += 8 } label: {
-                    Text("Lihat anggota lainnya (\(group.members.count))")
+                    Text("Show all members (\(group.members.count))")
                         .font(.caption.weight(.medium)).frame(maxWidth:.infinity,minHeight:44,alignment:.leading)
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain).foregroundStyle(MRTheme.accent)
@@ -299,20 +299,20 @@ private struct RoutingTopologyCard: View {
 private func duration(_ ms: Int) -> String {
     if ms < 1000 { return "\(ms) ms" }
     let seconds = (Double(ms)/1000).formatted(.number.precision(.fractionLength(0...2)))
-    return "\(seconds) dtk"
+    return String(localized: "\(seconds) s")
 }
 
 private extension RoutingDecision {
     var metrics: String {
-        let values = [ms.map(duration),tokens.map { "\($0.formatted()) token" },cost.map {
+        let values = [ms.map(duration),tokens.map { String(localized: "\($0.formatted()) tokens") },cost.map {
             $0.formatted(.currency(code:"USD").precision(.fractionLength(2...6)))
         }]
         return values.compactMap { $0 }.joined(separator:" · ")
     }
 
     func statusText(fresh: Bool) -> String {
-        if !finished && !fresh { return "Terakhir terlihat sedang diproses" }
-        return phase == .finished && (answer != nil || outcomes.last?.state == .answered) ? "Dijawab" : phase.rawValue
+        if !finished && !fresh { return String(localized: "Last seen in progress") }
+        return phase == .finished && (answer != nil || outcomes.last?.state == .answered) ? String(localized: "Answered") : phase.title
     }
 
     var symbol: String {
@@ -347,7 +347,7 @@ private struct RoutingHistoryRow: View {
                             .foregroundStyle(route.phase == .failed ? Color.red : Color.primary)
                     }
                     if route.rerouted {
-                        Label("Dialihkan",systemImage:"arrow.triangle.branch").foregroundStyle(RoutingColors.wire)
+                        Label("Rerouted",systemImage:"arrow.triangle.branch").foregroundStyle(RoutingColors.wire)
                     }
                 }.font(.caption).foregroundStyle(.secondary)
             }
@@ -367,9 +367,9 @@ struct RoutingDetail: View {
             ScrollView {
                 RoutingCard(route:route,feed:feed,detail:true)
                     .padding(16).frame(maxWidth:760).frame(maxWidth:.infinity)
-            }.background(MRTheme.canvas).navigationTitle("Detail request")
+            }.background(MRTheme.canvas).navigationTitle("Request details")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement:.confirmationAction) { Button("Tutup") { dismiss() } } }
+                .toolbar { ToolbarItem(placement:.confirmationAction) { Button("Close") { dismiss() } } }
         }.privacySensitive()
     }
 }
@@ -388,7 +388,7 @@ private struct RoutingCard: View {
         VStack(alignment:.leading,spacing:10) {
             header
             if omitted > 0 {
-                Label("\(omitted) request tidak bisa ditampilkan.",systemImage:"exclamationmark.triangle")
+                Label("\(omitted) requests can’t be shown.",systemImage:"exclamationmark.triangle")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             if let route {
@@ -398,7 +398,7 @@ private struct RoutingCard: View {
                     attempts(route)
                     let candidates = route.seats.filter { $0.rank != nil }
                     if !candidates.isEmpty {
-                        sectionTitle("Pilihan provider")
+                        sectionTitle("Provider choices")
                         ForEach(candidates) { candidate($0) }
                     }
                 } else {
@@ -408,13 +408,13 @@ private struct RoutingCard: View {
                         DisclosureGroup {
                             ForEach(unused) { candidate($0) }
                         } label: {
-                            Text(route.finished ? "\(unused.count) cadangan tidak dipakai" : "\(unused.count) cadangan belum dipakai")
+                            Text(route.finished ? "\(unused.count) backups not used" : "\(unused.count) backups not used yet")
                                 .font(.subheadline.weight(.medium)).frame(minHeight:44)
                         }.tint(MRTheme.accent)
                     }
                 }
             } else if fresh || feed == .stale {
-                Text(fresh ? "Belum ada request." : "Belum ada request di data terakhir.")
+                Text(fresh ? "No requests yet." : "No requests in the last read.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
         }.padding(.horizontal,16).padding(.vertical,8)
@@ -434,12 +434,12 @@ private struct RoutingCard: View {
             }.font(.caption.weight(.semibold)).foregroundStyle(fresh ? MRTheme.accent : Color.secondary)
             if !stacked { Spacer(minLength:0) }
             Button { hideAccounts.toggle() } label: {
-                Label(hideAccounts ? "Tampilkan akun" : "Sembunyikan akun",systemImage:hideAccounts ? "eye" : "eye.slash")
+                Label(hideAccounts ? "Show accounts" : "Hide accounts",systemImage:hideAccounts ? "eye" : "eye.slash")
                     .font(.caption.weight(.medium)).frame(minHeight:44).contentShape(Rectangle())
             }.buttonStyle(.plain).foregroundStyle(MRTheme.accent)
         }
         if feed == .stale, let lastRead {
-            Text("Terakhir dibaca pukul \(lastRead.formatted(date:.omitted,time:.standard)).")
+            Text("Last read at \(lastRead.formatted(date:.omitted,time:.standard)).")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -468,7 +468,7 @@ private struct RoutingCard: View {
             let metrics = route.metrics
             if !metrics.isEmpty { Text(metrics).font(.subheadline.monospacedDigit()) }
             if detail {
-                let extra = [route.ttft.map { "Token pertama dalam \(duration($0))" },route.out.map { "\($0.formatted()) token keluar" }]
+                let extra = [route.ttft.map { String(localized: "First token in \(duration($0))") },route.out.map { String(localized: "\($0.formatted()) output tokens") }]
                 if route.ttft != nil || route.out != nil {
                     Text(extra.compactMap { $0 }.joined(separator:" · ")).font(.caption).foregroundStyle(.secondary)
                 }
@@ -483,17 +483,17 @@ private struct RoutingCard: View {
         }
     }
 
-    private func sectionTitle(_ title: String) -> some View {
+    private func sectionTitle(_ title: LocalizedStringKey) -> some View {
         Text(title).font(.headline).padding(.top,6).accessibilityAddTraits(.isHeader)
     }
 
     @ViewBuilder private func attempts(_ route: RoutingDecision) -> some View {
-        sectionTitle("Urutan percobaan")
-        if route.outcomes.isEmpty { Text("Belum ada percobaan yang tercatat.").font(.footnote) }
+        sectionTitle("Attempts in order")
+        if route.outcomes.isEmpty { Text("No attempts recorded.").font(.footnote) }
         ForEach(route.outcomes) { attempt in
             let name = MRAccounts.label(attempt.account,hidden:hideAccounts)
             let target = [attempt.provider,attempt.served ?? attempt.model,name].filter { !$0.isEmpty }.joined(separator:" · ")
-            let state = attempt.state == .active && !fresh ? "Terakhir dicoba" : attempt.state.rawValue
+            let state = attempt.state == .active && !fresh ? String(localized: "Last tried") : attempt.state.title
             let details = [state,attempt.http.map { "HTTP \($0)" },attempt.ms.map(duration)]
             VStack(alignment:.leading,spacing:4) {
                 Text("\(attempt.id + 1). \(MRAccounts.text(target,hidden:hideAccounts))").font(.subheadline.weight(.medium))
@@ -507,8 +507,8 @@ private struct RoutingCard: View {
         let name = MRAccounts.label(seat.account,hidden:hideAccounts)
         let rank = seat.rank.map { "#\($0)" } ?? ""
         let top = [rank,seat.label,seat.model].filter { !$0.isEmpty }.joined(separator:" · ")
-        let quota = seat.quota.map { "Sisa " + $0.formatted(.percent.precision(.fractionLength(0))) } ?? "Kuota belum diketahui"
-        let state = !fresh && seat.status == .active ? "Terakhir dicoba" : seat.status.rawValue
+        let quota = seat.quota.map { String(localized: "\($0.formatted(.percent.precision(.fractionLength(0)))) left") } ?? String(localized: "Quota unknown")
+        let state = !fresh && seat.status == .active ? String(localized: "Last tried") : seat.status.title
         let bottom = [name,seat.plan,quota,detail ? state : ""].filter { !$0.isEmpty }.joined(separator:" · ")
         return VStack(alignment:.leading,spacing:3) {
             Text(MRAccounts.text(top,hidden:hideAccounts)).font(.footnote.weight(.medium))
@@ -527,7 +527,7 @@ private struct RoutingPath: View {
     private var destination: String {
         if let last { return last.destination(hidden:hidden) }
         if let answer = route.answer { return MRAccounts.text(answer,hidden:hidden) }
-        return route.finished ? "Tidak tercatat" : "Memilih provider"
+        return route.finished ? String(localized: "Not recorded") : String(localized: "Choosing a provider")
     }
     private var client: String { MRAccounts.text(route.client,hidden:hidden) }
     private var destinationIcon: String {
@@ -561,7 +561,7 @@ private struct RoutingPath: View {
                 }.frame(height:36)
             }
         }.accessibilityElement(children:.ignore)
-            .accessibilityLabel("Dari \(client) lewat Magpie. Tujuan terakhir, \(destination).")
+            .accessibilityLabel("From \(client) through Magpie. Last destination, \(destination).")
     }
 
     private func node(_ title: String, icon: String?, used: Bool) -> some View {

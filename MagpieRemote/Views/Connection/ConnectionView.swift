@@ -97,7 +97,7 @@ struct ConnectionView: View {
         }
         .alert(item: forgetting) { server in
             Alert(title: Text("Forget this server?"),
-                  message: Text("The saved Web Key for " + server.title + " will be removed from this device."),
+                  message: Text("The saved Web Key for \(server.title) will be removed from this device."),
                   primaryButton: .destructive(Text("Forget")) { Task { await connection.forget(server.id) } },
                   secondaryButton: .cancel())
         }
@@ -152,7 +152,7 @@ struct ConnectionView: View {
                         }.buttonStyle(.plain)
                         Button(role: .destructive) { if !locked { toForget = server } } label: {
                             Image(systemName: "minus.circle").frame(width: 44, height: 44)
-                        }.buttonStyle(.plain).accessibilityLabel("Forget " + server.title)
+                        }.buttonStyle(.plain).accessibilityLabel("Forget \(server.title)")
                     }
                     Divider()
                 }

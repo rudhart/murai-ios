@@ -35,13 +35,22 @@ private final class ScreenshotConsole: URLProtocol {
         case "/api/state": return #"{"catalog":"demo","settings":{},"agents":[]}"#
         case "/api/gateway/trace": return trace(fallback:url.host == "fallback.example.com")
         case "/api/usage" where url.query?.contains("period=7d") == true:
-            return #"{"calls":1940,"errors":7,"input":7940926,"output":1114052,"cache_read":72655630,"cost":1.75,"models":[]}"#
+            return #"{"calls":1940,"errors":7,"input":7940926,"output":1114052,"cache_read":72655630,"cost":1.75,"models":[],"series":[{"time":"2026-12-21T00:00:00Z","input":1064000,"output":148960},{"time":"2026-12-22T00:00:00Z","input":545000,"output":76300},{"time":"2026-12-23T00:00:00Z","input":2192000,"output":306880},{"time":"2026-12-24T00:00:00Z","input":1710000,"output":239400},{"time":"2026-12-25T00:00:00Z","input":1183000,"output":165620},{"time":"2026-12-26T00:00:00Z","input":1032000,"output":144480},{"time":"2026-12-27T00:00:00Z","input":212000,"output":29680}]}"#
         case "/api/usage" where url.query?.contains("period=30d") == true:
             return #"{"calls":9142,"errors":47,"input":41177075,"output":3907841,"cache_read":392785012,"cost":6.96,"models":[]}"#
         case "/api/usage":
             return #"""
-            {"calls":248,"errors":3,"input":102340,"output":48600,"cache_read":610176,"cost":1.82,
+            {"calls":248,"errors":3,"input":102340,"output":48600,"cache_read":610176,"cost":1.82,"series":[{"time":"2026-12-27T00:00:00Z","input":29000,"output":4060},{"time":"2026-12-27T01:00:00Z","input":2000,"output":280},{"time":"2026-12-27T02:00:00Z","input":9000,"output":1260},{"time":"2026-12-27T03:00:00Z","input":0,"output":0},{"time":"2026-12-27T04:00:00Z","input":0,"output":0},{"time":"2026-12-27T05:00:00Z","input":0,"output":0},{"time":"2026-12-27T06:00:00Z","input":4000,"output":560},{"time":"2026-12-27T07:00:00Z","input":18000,"output":2520},{"time":"2026-12-27T08:00:00Z","input":41000,"output":5740},{"time":"2026-12-27T09:00:00Z","input":33000,"output":4620},{"time":"2026-12-27T10:00:00Z","input":12000,"output":1680},{"time":"2026-12-27T11:00:00Z","input":3000,"output":420}],
              "models":[{"name":"embun-2","calls":133},{"name":"senja-1","calls":85},{"name":"pagi-mini","calls":30}]}
+            """#
+        case "/api/groups/saved":
+            return #"{"period":"30d","cost":5.2765,"alone":8.9734,"calls":4572,"groups":[]}"#
+        case "/api/usage/quotas":
+            return #"""
+            [{"provider":"awan","name":"Awan","plan":"Free plan","user":"dewi","readAt":"2026-06-05T08:15:26Z",
+              "checkin":{"at":"2026-06-04T03:59:37Z","outcome":"claimed"},
+              "windows":[{"name":"Credits","used":1.04,"display":"2.6 / 250","resetsAt":"2026-06-30T15:59:59Z","runsOut":27.4,"runsOutAt":"2026-06-06T21:58:36Z"}]},
+             {"provider":"cerah","name":"Cerah","plan":"Lite","user":"raka","windows":[],"error":"HTTP 403: user is not authorized to read usage"}]
             """#
         case "/api/usage/requests":
             return #"""
@@ -118,7 +127,7 @@ private final class ScreenshotConsole: URLProtocol {
 final class ScreenshotTests: XCTestCase {
     @MainActor private func capture<Content: View>(
         _ name: String, waitingFor path: String? = nil, dark: Bool = false, hidden: Bool = false,
-        fallback: Bool = false, size: DynamicTypeSize = .large, frames: Int = 1,
+        fallback: Bool = false, size: DynamicTypeSize = .large, frames: Int = 1, height: CGFloat = 812,
         view: @MainActor (MagpieAPI) async throws -> Content
     ) async throws {
         let domain = "screenshots.\(UUID())"
@@ -144,7 +153,7 @@ final class ScreenshotTests: XCTestCase {
             .first { $0.activationState == .foregroundActive })
         let previous = scene.windows.first { $0.isKeyWindow }
         let window = UIWindow(windowScene:scene)
-        let frame = CGRect(x:0,y:0,width:375,height:812)
+        let frame = CGRect(x:0,y:0,width:375,height:height)
         window.frame = frame
         window.overrideUserInterfaceStyle = dark ? .dark : .light
         defer {
@@ -209,13 +218,21 @@ final class ScreenshotTests: XCTestCase {
     }
 
     @MainActor func testOverview() async throws {
-        try await capture("Overview",waitingFor:"/api/usage") { api in
+        try await capture("Overview",waitingFor:"/api/usage",height:1500) { api in
             let raw = try await api.get("/api/usage")
             let summary = try PoolSummary(raw)
             XCTAssertEqual(summary.calls,248)
             XCTAssertEqual(summary.busiest.first?.name,"embun-2")
             return NavigationStack { DashboardView() }
         }
+    }
+
+    @MainActor func testQuotas() async throws {
+        try await capture("Quotas",waitingFor:"/api/usage/quotas",height:1200) { _ in NavigationStack { PoolQuotaView() } }
+    }
+
+    @MainActor func testManage() async throws {
+        try await capture("Manage") { _ in NavigationStack { ManageView() } }
     }
 
     @MainActor func testUsageList() async throws {

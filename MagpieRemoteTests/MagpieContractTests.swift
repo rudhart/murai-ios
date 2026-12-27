@@ -208,6 +208,41 @@ final class MagpieContractTests: XCTestCase {
         XCTAssertEqual(InsightPeriod.allCases.map(\.rawValue), ["today", "7d", "30d"])
     }
 
+    func testUsageBucketsAndSavings() throws {
+        let raw = try JSONDecoder().decode(MagpieJSON.self, from: Data(#"{"calls":1,"series":[{"time":"2026-12-26T00:00:00+07:00","input":10,"output":5},{"time":"2026-12-27T00:00:00+07:00"},{"label":"no time"}]}"#.utf8))
+        XCTAssertEqual(try PoolSummary(raw).buckets.map(\.tokens), [15, 0])
+        let savings = try XCTUnwrap(RoutingSavings(.object(["cost": .number(5.28), "alone": .number(8.97)])))
+        XCTAssertEqual(savings.saved, 3.69, accuracy: 0.001)
+        XCTAssertEqual(savings.percent, 0.411, accuracy: 0.001)
+        XCTAssertNil(RoutingSavings(.object(["cost": .number(2), "alone": .number(1)])))
+        XCTAssertNil(RoutingSavings(.object([:])))
+    }
+
+    func testQuotaCardExplainsFailureExpiryAndCheckin() throws {
+        let raw = try JSONDecoder().decode(MagpieJSON.self, from: Data(#"[{"name":"Awan","plan":"Free plan","until":"9999-12-31T00:00:00Z","error":"HTTP 403\n not authorized","checkin":{"at":"2026-12-15T03:59:37Z","outcome":"claimed"},"windows":[{"name":"Credits","used":1.04,"display":"2.6 / 250","runsOut":27.4,"runsOutAt":"2026-12-27T21:58:36Z"}]},{"name":"Cerah","windows":[]}]"#.utf8))
+        let cards = try QuotaSnapshot(raw).cards
+        XCTAssertEqual(cards[0].plan, "Free plan")
+        XCTAssertEqual(cards[0].problem, "HTTP 403 not authorized")
+        XCTAssertNil(cards[0].paidUntil)
+        XCTAssertEqual(cards[0].checkinOutcome, "Claimed")
+        XCTAssertNotNil(cards[0].checkinAt)
+        XCTAssertEqual(cards[0].windows[0].reading, .percentage(1.04))
+        XCTAssertEqual(cards[0].windows[0].amount, "2.6 / 250")
+        XCTAssertEqual(cards[0].windows[0].expiring, 27.4)
+        XCTAssertNotNil(cards[0].windows[0].expiresAt)
+        XCTAssertNil(cards[1].problem); XCTAssertNil(cards[1].checkinOutcome); XCTAssertNil(cards[1].plan)
+    }
+
+    /// The app has no language switch: iOS picks from these.
+    func testLanguageFollowsTheDevice() throws {
+        let offered = Bundle.main.localizations.filter { $0 != "Base" }
+        XCTAssertEqual(Bundle.preferredLocalizations(from: offered, forPreferences: ["id-ID", "en-US"]).first, "id")
+        XCTAssertEqual(Bundle.preferredLocalizations(from: offered, forPreferences: ["en-GB", "id-ID"]).first, "en")
+        XCTAssertEqual(Bundle.main.developmentLocalization, "en")
+        let indonesian = try XCTUnwrap(Bundle.main.path(forResource: "id", ofType: "lproj").flatMap(Bundle.init(path:)))
+        XCTAssertEqual(indonesian.localizedString(forKey: "Overview", value: nil, table: nil), "Ringkasan")
+    }
+
     func testUnreadWarningAndMatchingScope() throws {
         let raw = try JSONDecoder().decode(MagpieJSON.self, from: Data(#"{"calls":2,"models":[],"unread":"private/server/path","rows":[{"model":"Fixture"}],"total":3}"#.utf8))
         let summary = try PoolSummary(raw)

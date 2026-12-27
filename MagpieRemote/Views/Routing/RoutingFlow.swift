@@ -44,7 +44,7 @@ struct RoutingFlow: Equatable {
         }
         let rest = ranked.dropFirst(shown)
         if !rest.isEmpty {
-            rows.append(Node(id:shown,name:"\(rest.count) lainnya",count:rest.reduce(0) { $0 + $1.value },
+            rows.append(Node(id:shown,name:String(localized: "\(rest.count) more"),count:rest.reduce(0) { $0 + $1.value },
                              live:rest.contains { live.contains($0.key) }))
         }
         return rows
@@ -61,17 +61,18 @@ struct RoutingFlowCard: View {
 
     private var height: CGFloat { CGFloat(max(3,flow.clients.count,flow.providers.count)) * rowHeight }
     private var summary: String {
-        let recent = "\(flow.total.formatted()) request terakhir"
-        return fresh && flow.active > 0 ? recent + " · \(flow.active.formatted()) sedang diproses" : recent
+        let recent = String(localized: "Last \(flow.total.formatted()) requests")
+        return fresh && flow.active > 0 ? recent + " · " + String(localized: "\(flow.active.formatted()) in progress") : recent
     }
     private var spoken: String {
-        "\(summary). Dari \(list(flow.clients)). Ke \(flow.providers.isEmpty ? "belum ada provider" : list(flow.providers))."
+        flow.providers.isEmpty ? String(localized: "\(summary). From \(list(flow.clients)). No provider yet.")
+            : String(localized: "\(summary). From \(list(flow.clients)). To \(list(flow.providers)).")
     }
 
     var body: some View {
         VStack(alignment:.leading,spacing:12) {
             VStack(alignment:.leading,spacing:2) {
-                Text("Arus request").font(.headline)
+                Text("Request flow").font(.headline)
                 Text(summary).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
             if typeSize.isAccessibilitySize { plain } else { map }
@@ -90,8 +91,8 @@ struct RoutingFlowCard: View {
     /// The largest text sizes leave no room for threads between the names.
     private var plain: some View {
         VStack(alignment:.leading,spacing:8) {
-            Text("Dari \(list(flow.clients))")
-            if !flow.providers.isEmpty { Text("Ke \(list(flow.providers))") }
+            Text("From \(list(flow.clients))")
+            if !flow.providers.isEmpty { Text("To \(list(flow.providers))") }
         }.font(.subheadline)
     }
 

@@ -62,18 +62,18 @@ enum MagpieAPIError: Error, LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .unsafeAddress: return "Use an HTTPS Magpie web address, or HTTP on the loopback interface."
-        case .invalidRoute: return "This Magpie endpoint is not valid."
-        case .disconnected: return "This connection was closed."
-        case .signIn: return "Magpie did not accept this Web Key. Use the key for Magpie Web, not a gateway API key."
-        case .notJSON: return "Expected Magpie JSON. Check the web address, Web Key, and any reverse-proxy sign-in."
-        case .unexpectedReply: return "The server did not return a valid Magpie response."
-        case .tooLarge: return "The server response exceeded the mobile limit. Try a smaller range."
-        case .network: return "Cannot reach Magpie securely. Check the address, certificate, and network."
-        case .offline: return "Server unreachable. Check the address, network or VPN, then retry."
-        case .timeout: return "The server took too long to respond. Refresh before repeating a change."
-        case .tls: return "Secure connection failed. Use a certificate trusted by this device."
-        case let .http(code, _): return "Magpie returned HTTP \(code)."
+        case .unsafeAddress: return String(localized: "Use an HTTPS Magpie web address, or HTTP on the loopback interface.")
+        case .invalidRoute: return String(localized: "This Magpie endpoint is not valid.")
+        case .disconnected: return String(localized: "This connection was closed.")
+        case .signIn: return String(localized: "Magpie did not accept this Web Key. Use the key for Magpie Web, not a gateway API key.")
+        case .notJSON: return String(localized: "Expected Magpie JSON. Check the web address, Web Key, and any reverse-proxy sign-in.")
+        case .unexpectedReply: return String(localized: "The server did not return a valid Magpie response.")
+        case .tooLarge: return String(localized: "The server response exceeded the mobile limit. Try a smaller range.")
+        case .network: return String(localized: "Cannot reach Magpie securely. Check the address, certificate, and network.")
+        case .offline: return String(localized: "Server unreachable. Check the address, network or VPN, then retry.")
+        case .timeout: return String(localized: "The server took too long to respond. Refresh before repeating a change.")
+        case .tls: return String(localized: "Secure connection failed. Use a certificate trusted by this device.")
+        case let .http(code, _): return String(localized: "Magpie returned HTTP \(code).")
         }
     }
 
