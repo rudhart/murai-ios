@@ -8,7 +8,10 @@ struct MRPreferences: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("remote.appearance") private var appearance: MRAppearance = .system
     @AppStorage("remote.coverSwitcher") private var coverSwitcher = true
+    @AppStorage("remote.deviceLock") private var lockPreference = false
+    @AppStorage(MRAccounts.hideKey) private var hideAccounts = false
     @State private var confirmDisconnect = false
+    private var locked: Bool { privacy.locked || (lockPreference && !privacy.enabled) }
 
     var body: some View {
         Form {
@@ -53,10 +56,11 @@ struct MRPreferences: View {
                 }
                 Toggle("Hide app preview in the app switcher", isOn: $coverSwitcher)
                     .disabled(privacy.enabled)
+                Toggle("Hide account names", isOn: $hideAccounts)
             } header: {
                 Text("Privacy")
             } footer: {
-                Text("Optional local app lock uses Face ID, Touch ID or device passcode after launch and backgrounding. It does not change your server login. The app switcher is always covered when device authentication is enabled.")
+                Text("Optional local app lock uses Face ID, Touch ID or device passcode after launch, backgrounding, and when turning the lock off. It does not change your server login. Hiding account names masks account labels and e-mail addresses on screen, while keeping change reviews exact.")
             }
 
             if !connection.pendingDeletion.isEmpty {
@@ -79,7 +83,7 @@ struct MRPreferences: View {
                     } label: {
                         Label("Server connections", systemImage: "server.rack")
                     }
-                    Button("Disconnect", role: .destructive) { confirmDisconnect = true }
+                    Button("Disconnect", role: .destructive) { if !locked { confirmDisconnect = true } }
                         .disabled(connection.isDeleting)
                 } header: {
                     Text("Gateway")
@@ -98,7 +102,14 @@ struct MRPreferences: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { confirmDisconnect = false }
         }
-        .confirmationDialog("Disconnect from this server?", isPresented: $confirmDisconnect,
+        .onChange(of: locked) { _, isLocked in
+            if isLocked { confirmDisconnect = false }
+        }
+        .confirmationDialog("Disconnect from this server?",
+                            isPresented: Binding(
+                                get: { !locked && confirmDisconnect },
+                                set: { confirmDisconnect = locked ? false : $0 }
+                            ),
                             titleVisibility: .visible) {
             Button("Disconnect", role: .destructive) {
                 Task { @MainActor in

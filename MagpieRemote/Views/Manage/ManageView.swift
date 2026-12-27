@@ -90,15 +90,20 @@ private final class ManageStore: ObservableObject {
             guard active.target(for: api) == target, !privacy.locked else { return }
             let result = try await api.post(op.path, body:.object(body))
             guard active.api === api else { return }
-            if let issue = result["error"].stringValue, !issue.isEmpty { throw ManageCatalog.Failure.invalid }
+            if let issue = result["error"].stringValue, !issue.isEmpty {
+                throw ManageCatalog.Failure.server(issue)
+            }
         } catch {
             guard active.api === api else { return }
-            notice = .init(title:"Change not confirmed",text:"Magpie did not confirm the change. Refresh the server state before trying again.")
-            await load()
+            if !privacy.locked {
+                notice = .init(title:"Change not confirmed", text: ManageCatalog.mutationFailureMessage(for: error))
+                await load()
+            }
             return
         }
+        guard !privacy.locked else { return }
         await load()
-        guard active.api === api else { return }
+        guard active.api === api, !privacy.locked else { return }
         if problem != nil {
             notice = .init(title:"Refresh needed",text:"The server accepted the change, but its latest state couldn’t be loaded. Pull to refresh instead of repeating the change.")
         } else {
@@ -110,6 +115,7 @@ private final class ManageStore: ObservableObject {
 struct ManageListView: View {
     let area: ManageArea
     @StateObject private var store: ManageStore
+    @AppStorage(MRAccounts.hideKey) private var hideAccounts = false
     @State private var query = ""
     @MainActor init(area: ManageArea, api: MagpieAPI) {
         self.area = area
@@ -117,7 +123,7 @@ struct ManageListView: View {
     }
     private var visible: [ManageEntry] {
         let q = query.trimmingCharacters(in:.whitespacesAndNewlines)
-        return q.isEmpty ? store.entries : store.entries.filter { $0.title.localizedCaseInsensitiveContains(q) || $0.subtitle.localizedCaseInsensitiveContains(q) }
+        return q.isEmpty ? store.entries : store.entries.filter { $0.matchesSearch(q, hideAccounts: hideAccounts) }
     }
 
     var body: some View {
@@ -139,8 +145,8 @@ struct ManageListView: View {
                     ForEach(visible) { entry in
                         NavigationLink { ManageDetail(store:store, recordID:entry.id) } label: {
                             VStack(alignment:.leading,spacing:5) {
-                                Text(entry.title).font(.body.weight(.medium))
-                                Text([entry.subtitle, entry.status].compactMap { $0 }.joined(separator:" · "))
+                                Text(entry.displayTitle(hideAccounts: hideAccounts)).font(.body.weight(.medium))
+                                Text([entry.displaySubtitle(hideAccounts: hideAccounts), entry.status].compactMap { $0 }.joined(separator:" · "))
                                     .font(.caption).foregroundStyle(.secondary)
                             }.padding(.vertical,4).accessibilityElement(children:.combine)
                         }
@@ -160,8 +166,12 @@ private struct ManageDetail: View {
     @ObservedObject var store: ManageStore
     let recordID: String
     @EnvironmentObject private var connection: ConnectionStore
+    @EnvironmentObject private var privacy: MRAppPrivacy
+    @AppStorage("remote.deviceLock") private var lockPreference = false
+    @AppStorage(MRAccounts.hideKey) private var hideAccounts = false
     @State private var pending: ManageCommand?
     private var entry: ManageEntry? { store.entries.first { $0.id == recordID } }
+    private var locked: Bool { privacy.locked || (lockPreference && !privacy.enabled) }
     var body: some View {
         List {
             if let entry {
@@ -170,7 +180,7 @@ private struct ManageDetail: View {
                         if let status = entry.status {
                             Text(status.uppercased()).font(.caption2.weight(.bold)).tracking(1.2).foregroundStyle(MRTheme.accent)
                         }
-                        Text(entry.subtitle).font(.title3.weight(.medium))
+                        Text(entry.displaySubtitle(hideAccounts: hideAccounts)).font(.title3.weight(.medium))
                     }.padding(.vertical,5)
                 }.listRowBackground(Color.clear)
                 if let issue = store.problem {
@@ -178,20 +188,20 @@ private struct ManageDetail: View {
                 }
                 if !entry.commands.isEmpty {
                     Section("Actions") { ForEach(entry.commands) { op in
-                        Button(op.label) { pending = op }.disabled(store.problem != nil || store.performing || store.loading)
+                        Button(op.label) { if !locked { pending = op } }.disabled(store.problem != nil || store.performing || store.loading)
                     } }.listRowBackground(MRTheme.surface)
                 }
                 if !entry.blocks.isEmpty {
                     Section("Details") { ForEach(entry.blocks) { group in
                         NavigationLink { ManageLinesView(store:store, recordID:recordID, blockID:group.id) } label: {
-                            LabeledContent(group.title, value:group.lines.count.formatted())
+                            LabeledContent(MRAccounts.text(group.title, hidden: hideAccounts), value:group.lines.count.formatted())
                         }
                     } }.listRowBackground(MRTheme.surface)
                 }
             } else { ContentUnavailableView("No longer available",systemImage:"rectangle.slash",description:Text("This entry is no longer on the connected server.")) }
         }.privacySensitive()
         .listStyle(.insetGrouped).scrollContentBackground(.hidden).background(MRTheme.canvas)
-        .navigationTitle(entry?.title ?? "Details").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(entry.map { $0.displayTitle(hideAccounts: hideAccounts) } ?? "Details").navigationBarTitleDisplayMode(.inline)
         .refreshable { if !store.performing { await store.load() } }
         .modifier(ManageActions(store:store, pending:$pending))
     }
@@ -201,14 +211,19 @@ private struct ManageLinesView: View {
     @ObservedObject var store: ManageStore
     let recordID: String
     let blockID: String
+    @EnvironmentObject private var privacy: MRAppPrivacy
+    @AppStorage("remote.deviceLock") private var lockPreference = false
+    @AppStorage(MRAccounts.hideKey) private var hideAccounts = false
     @State private var query = ""
     @State private var pending: ManageCommand?
+    private var locked: Bool { privacy.locked || (lockPreference && !privacy.enabled) }
     private var block: ManageBlock? {
         store.entries.first { $0.id == recordID }?.blocks.first { $0.id == blockID }
     }
     private var visible: [ManageLine] {
         let lines = block?.lines ?? []
-        return query.isEmpty ? lines : lines.filter { $0.title.localizedCaseInsensitiveContains(query) || $0.detail.localizedCaseInsensitiveContains(query) }
+        let q = query.trimmingCharacters(in:.whitespacesAndNewlines)
+        return q.isEmpty ? lines : lines.filter { $0.matchesSearch(q, hideAccounts: hideAccounts) }
     }
     var body: some View {
         List {
@@ -219,25 +234,27 @@ private struct ManageLinesView: View {
             } else {
                 Section { ForEach(lines) { row in
                     if let op = row.operation {
-                        Button { pending = op } label: { line(row, actionable:true) }
+                        Button { if !locked { pending = op } } label: { line(row, actionable:true) }
                             .buttonStyle(.plain).disabled(store.performing || store.loading || store.problem != nil)
-                            .accessibilityHint(op.label)
+                            .accessibilityHint(MRAccounts.text(op.label, hidden: hideAccounts))
                     } else { line(row,actionable:false) }
                 } }.listRowBackground(MRTheme.surface)
             }
         }.privacySensitive().listStyle(.insetGrouped)
         .scrollContentBackground(.hidden).background(MRTheme.canvas)
-        .navigationTitle(blockID).navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(MRAccounts.text(blockID, hidden: hideAccounts)).navigationBarTitleDisplayMode(.inline)
         .searchable(text:$query,prompt:"Filter entries")
         .refreshable { if !store.performing { await store.load() } }
         .modifier(ManageActions(store:store,pending:$pending))
     }
     private func line(_ row: ManageLine, actionable: Bool) -> some View {
-        HStack(spacing:10) {
+        let title = row.displayTitle(hideAccounts: hideAccounts)
+        let detail = row.displayDetail(hideAccounts: hideAccounts)
+        return HStack(spacing:10) {
             if let icon = row.symbol { Image(systemName:icon).foregroundStyle(MRTheme.accent).accessibilityHidden(true) }
             VStack(alignment:.leading,spacing:4) {
-                Text(row.title).font(.body.weight(.medium))
-                if !row.detail.isEmpty { Text(row.detail).font(.caption).foregroundStyle(.secondary) }
+                Text(title).font(.body.weight(.medium))
+                if !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(.secondary) }
             }
             Spacer()
             if actionable { Image(systemName:"ellipsis.circle").foregroundStyle(.secondary).accessibilityHidden(true) }
@@ -251,17 +268,30 @@ private struct ManageActions: ViewModifier {
     @EnvironmentObject private var connection: ConnectionStore
     @EnvironmentObject private var privacy: MRAppPrivacy
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("remote.deviceLock") private var lockPreference = false
+    @AppStorage(MRAccounts.hideKey) private var hideAccounts = false
+    private var locked: Bool { privacy.locked || (lockPreference && !privacy.enabled) }
     func body(content: Content) -> some View {
         content.overlay(alignment:.bottom) {
             if store.performing {
                 ProgressView("Updating server…").padding(.horizontal,18).padding(.vertical,10)
                     .background(.regularMaterial,in:Capsule()).padding(.bottom,8)
             }
-        }.sheet(item:$pending) { op in
+        }
+        .onChange(of: locked) { _, isLocked in
+            if isLocked {
+                pending = nil
+                store.notice = nil
+            }
+        }
+        .sheet(item: Binding(
+            get: { locked ? nil : pending },
+            set: { pending = locked ? nil : $0 }
+        )) { op in
             if let target = connection.target(for: store.api) {
                 ManageReview(op: op, target: target) { value in
                     pending = nil
-                    guard scenePhase == .active, !privacy.locked,
+                    guard scenePhase == .active, !locked,
                           connection.target(for: store.api) == target else { return }
                     Task { await store.perform(op, value: value, target: target, active: connection, privacy: privacy) }
                 }.magpiePrivacyShield()
@@ -271,7 +301,12 @@ private struct ManageActions: ViewModifier {
                     .magpiePrivacyShield()
             }
         }
-        .alert(item:$store.notice) { n in Alert(title:Text(n.title),message:Text(n.text),dismissButton:.default(Text("OK"))) }
+        .alert(item: Binding(
+            get: { locked ? nil : store.notice },
+            set: { store.notice = locked ? nil : $0 }
+        )) { n in
+            Alert(title:Text(n.title), message:Text(verbatim: MRAccounts.text(n.text, hidden: hideAccounts)), dismissButton:.default(Text("OK")))
+        }
     }
 }
 

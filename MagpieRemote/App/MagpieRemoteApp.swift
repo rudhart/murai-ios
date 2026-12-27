@@ -22,15 +22,17 @@ struct MRRootShell: View {
     @AppStorage("remote.deviceLock") private var lockPreference = false
     @StateObject private var privacy = MRAppPrivacy()
     @State private var showPreferences = false
+    @State private var hasUnlockedOnce = false
 
     private var locked: Bool { privacy.locked || (lockPreference && !privacy.enabled) }
     private var canRestore: Bool { !locked }
+    private var canAnimate: Bool { !showPreferences && scenePhase == .active && !locked }
 
     var body: some View {
         ZStack {
             MRTheme.canvas.ignoresSafeArea()
-            if locked {
-                // Do not mount sensitive content until local authentication succeeds.
+            if locked && !hasUnlockedOnce {
+                // Do not mount sensitive content until the first successful unlock.
                 Color.clear
             } else if connection.isRestoring {
                 VStack(spacing: 18) {
@@ -39,7 +41,7 @@ struct MRRootShell: View {
                         .font(.subheadline)
                 }
             } else if let api = connection.api {
-                MRWorkspace(animatesHeader: !showPreferences && scenePhase == .active, showPreferences: { showPreferences = true })
+                MRWorkspace(animatesHeader: canAnimate, showPreferences: { if !locked { showPreferences = true } })
                     // Remove stale dashboards and requests when switching hosts.
                     .id(ObjectIdentifier(api))
             } else {
@@ -47,26 +49,42 @@ struct MRRootShell: View {
                     ConnectionView()
                         .modifier(MRRootHeader(
                             title: "Connection",
-                            animates: !showPreferences && scenePhase == .active,
-                            showPreferences: { showPreferences = true }
+                            animates: canAnimate,
+                            showPreferences: { if !locked { showPreferences = true } }
                         ))
                 }
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: connection.isRestoring)
+        .onAppear {
+            if !locked { hasUnlockedOnce = true }
+            connection.setForegroundAvailability(active: scenePhase == .active && !locked)
+        }
         .task(id: canRestore) {
             if canRestore { await connection.restore() }
         }
-        .sheet(isPresented: $showPreferences) {
+        .sheet(isPresented: Binding(
+            get: { !locked && showPreferences },
+            set: { showPreferences = locked ? false : $0 }
+        )) {
             NavigationStack { MRPreferences() }
                 .presentationDragIndicator(.visible)
                 .magpiePrivacyShield()
         }
         .magpiePrivacyShield()
         .environmentObject(privacy)
+        .onChange(of: locked) { _, isLocked in
+            if isLocked {
+                showPreferences = false
+            } else {
+                hasUnlockedOnce = true
+            }
+            connection.setForegroundAvailability(active: scenePhase == .active && !isLocked)
+        }
         .onChange(of: lockPreference) { _, enabled in
             privacy.adoptPreference(enabled)
-            if privacy.locked { showPreferences = false }
+            if locked { showPreferences = false }
+            connection.setForegroundAvailability(active: scenePhase == .active && !locked)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
@@ -75,6 +93,7 @@ struct MRRootShell: View {
                 privacy.background()
                 if privacy.locked { showPreferences = false }
             }
+            connection.setForegroundAvailability(active: phase == .active && !locked)
         }
     }
 }

@@ -1,5 +1,31 @@
 import SwiftUI
 import LocalAuthentication
+import UIKit
+
+protocol MRDeviceAuthenticating: AnyObject {
+    func canAuthenticate() -> Bool
+    func evaluate(reason: String, completion: @escaping @Sendable (Bool) -> Void)
+    func invalidate()
+}
+
+private final class LocalAuthAuthenticator: MRDeviceAuthenticating {
+    private let context = LAContext()
+
+    func canAuthenticate() -> Bool {
+        var error: NSError?
+        return context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error)
+    }
+
+    func evaluate(reason: String, completion: @escaping @Sendable (Bool) -> Void) {
+        context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { success, _ in
+            completion(success)
+        }
+    }
+
+    func invalidate() {
+        context.invalidate()
+    }
+}
 
 /// Per-window app lock. Device-owner authentication unlocks local UI only;
 /// it does not replace Magpie Web authentication or revoke a server-side key.
@@ -10,11 +36,27 @@ final class MRAppPrivacy: ObservableObject {
     @Published private(set) var locked: Bool
     @Published private(set) var authenticating = false
     @Published private(set) var problem: String?
-    private var context: LAContext?
+    private let defaults: UserDefaults
+    private let makeAuthenticator: () -> any MRDeviceAuthenticating
+    private var authenticator: (any MRDeviceAuthenticating)?
     private var generation = UUID()
 
-    init() {
-        let enabled = UserDefaults.standard.bool(forKey: Self.lockKey)
+    private enum AuthAction {
+        case enable, disable, unlock
+        var reason: String {
+            switch self {
+            case .enable: return "Protect your Magpie console on this device."
+            case .disable: return "Turn off device authentication for Magpie Remote."
+            case .unlock: return "Unlock Magpie Remote."
+            }
+        }
+    }
+
+    init(defaults: UserDefaults = .standard,
+         makeAuthenticator: @escaping () -> any MRDeviceAuthenticating = { LocalAuthAuthenticator() }) {
+        self.defaults = defaults
+        self.makeAuthenticator = makeAuthenticator
+        let enabled = defaults.bool(forKey: Self.lockKey)
         self.enabled = enabled
         self.locked = enabled
     }
@@ -36,55 +78,61 @@ final class MRAppPrivacy: ObservableObject {
     }
 
     func setEnabled(_ value: Bool) {
-        guard !locked, !authenticating, value != enabled else { return }
-        if value {
-            authenticate(enabling: true)
-        } else {
-            enabled = false
-            locked = false
-            problem = nil
-            UserDefaults.standard.set(false, forKey: Self.lockKey)
+        guard !locked, !authenticating, value != enabled else {
+            objectWillChange.send()
+            return
         }
+        authenticate(value ? .enable : .disable)
     }
 
     func unlock() {
         guard enabled, locked, !authenticating else { return }
-        authenticate(enabling: false)
+        authenticate(.unlock)
     }
 
     private func abandonAuthentication() {
         generation = UUID()
-        context?.invalidate()
-        context = nil
+        authenticator?.invalidate()
+        authenticator = nil
         authenticating = false
     }
 
-    private func authenticate(enabling: Bool) {
-        guard !authenticating else { return }
+    private func authenticate(_ action: AuthAction) {
+        guard !authenticating else {
+            objectWillChange.send()
+            return
+        }
         problem = nil
-        let context = LAContext()
-        var error: NSError?
-        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
+        let auth = makeAuthenticator()
+        guard auth.canAuthenticate() else {
+            objectWillChange.send()
             problem = "Device authentication is unavailable. Set a device passcode or try again."
             return
         }
         let id = UUID()
         generation = id
-        self.context = context
+        authenticator = auth
         authenticating = true
-        context.evaluatePolicy(.deviceOwnerAuthentication,
-                               localizedReason: enabling ? "Protect your Magpie console on this device." : "Unlock Magpie Remote.") { [weak self] success, _ in
+        auth.evaluate(reason: action.reason) { [weak self] success in
             Task { @MainActor [weak self] in
                 guard let self, self.generation == id else { return }
-                self.context = nil
+                self.authenticator = nil
                 self.authenticating = false
                 if success {
-                    if enabling {
+                    switch action {
+                    case .enable:
                         self.enabled = true
-                        UserDefaults.standard.set(true, forKey: Self.lockKey)
+                        self.locked = false
+                        self.defaults.set(true, forKey: Self.lockKey)
+                    case .disable:
+                        self.enabled = false
+                        self.locked = false
+                        self.defaults.set(false, forKey: Self.lockKey)
+                    case .unlock:
+                        self.locked = false
                     }
-                    self.locked = false
                 } else {
+                    self.objectWillChange.send()
                     self.problem = "Device authentication was not completed. You can try again."
                 }
             }
@@ -107,6 +155,7 @@ struct MRPrivacyShield: ViewModifier {
     func body(content: Content) -> some View {
         content
             .allowsHitTesting(!hidden)
+            .disabled(hidden)
             .accessibilityHidden(hidden)
             .overlay {
                 if hidden {
@@ -141,6 +190,11 @@ struct MRPrivacyShield: ViewModifier {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .transition(.identity)
+                }
+            }
+            .onChange(of: hidden) { _, nowHidden in
+                if nowHidden {
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                 }
             }
             .transaction { if hidden { $0.disablesAnimations = true } }

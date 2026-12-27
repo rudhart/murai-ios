@@ -4,17 +4,22 @@ import SwiftUI
 /// This screen never requests or stores the provider's own API key.
 struct ConnectionView: View {
     @EnvironmentObject private var connection: ConnectionStore
+    @EnvironmentObject private var privacy: MRAppPrivacy
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("remote.deviceLock") private var lockPreference = false
     @State private var address = ""
     @State private var webKey = ""
     @State private var allowLoopbackHTTP = false
     @State private var trustExternalAuth = false
     @State private var toForget: SavedMagpieServer?
     @State private var beganConnected = false
+    @State private var didPrefill = false
+    @State private var prefilledAddress: String?
     @FocusState private var focus: Field?
     private enum Field: Hashable { case address, webKey }
+    private var locked: Bool { privacy.locked || (lockPreference && !privacy.enabled) }
 
     var body: some View {
         ScrollView {
@@ -37,20 +42,50 @@ struct ConnectionView: View {
         .navigationTitle("Connection")
         .navigationBarTitleDisplayMode(.inline)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: connection.isConnecting)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: connection.isReconnecting)
         .onAppear {
             beganConnected = connection.api != nil
-            if address.isEmpty { address = connection.suggestedAddress }
+            if !didPrefill {
+                didPrefill = true
+                if address.isEmpty, !connection.suggestedAddress.isEmpty {
+                    prefilledAddress = connection.suggestedAddress
+                    address = connection.suggestedAddress
+                }
+            }
         }
-        .onChange(of: address) { _, _ in
+        .onChange(of: address) { _, newValue in
             trustExternalAuth = false
             allowLoopbackHTTP = false
             webKey = ""
+            if prefilledAddress == newValue {
+                prefilledAddress = nil
+            } else {
+                prefilledAddress = nil
+                connection.stopReconnecting()
+            }
         }
-        .onChange(of: webKey) { _, key in if !key.isEmpty { trustExternalAuth = false } }
+        .onChange(of: webKey) { _, key in
+            if !key.isEmpty {
+                trustExternalAuth = false
+                connection.stopReconnecting()
+            }
+        }
+        .onChange(of: allowLoopbackHTTP) { _, enabled in
+            if enabled { connection.stopReconnecting() }
+        }
+        .onChange(of: trustExternalAuth) { _, enabled in
+            if enabled { connection.stopReconnecting() }
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { toForget = nil; focus = nil }
         }
-        .alert(item: $toForget) { server in
+        .onChange(of: locked) { _, isLocked in
+            if isLocked { toForget = nil; focus = nil }
+        }
+        .alert(item: Binding(
+            get: { locked ? nil : toForget },
+            set: { toForget = locked ? nil : $0 }
+        )) { server in
             Alert(title: Text("Forget this server?"),
                   message: Text("The saved Web Key for " + server.title + " will be removed from this device."),
                   primaryButton: .destructive(Text("Forget")) { Task { await connection.forget(server.id) } },
@@ -105,7 +140,7 @@ struct ConnectionView: View {
                                 Spacer()
                             }.frame(minHeight: 48).contentShape(Rectangle())
                         }.buttonStyle(.plain)
-                        Button(role: .destructive) { toForget = server } label: {
+                        Button(role: .destructive) { if !locked { toForget = server } } label: {
                             Image(systemName: "minus.circle").frame(width: 44, height: 44)
                         }.buttonStyle(.plain).accessibilityLabel("Forget " + server.title)
                     }
@@ -150,6 +185,23 @@ struct ConnectionView: View {
 
     private var controls: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if connection.isReconnecting {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        reconnectingStatus
+                        Spacer(minLength: 8)
+                        stopReconnectButton
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        reconnectingStatus
+                        stopReconnectButton
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 13))
+            }
             if let message = connection.message {
                 Label(message, systemImage: "exclamationmark.circle")
                     .font(.footnote).foregroundStyle(.secondary)
@@ -174,8 +226,25 @@ struct ConnectionView: View {
         }
     }
 
+    private var reconnectingStatus: some View {
+        HStack(spacing: 8) {
+            ProgressView().controlSize(.small)
+            Text("Reconnecting…")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var stopReconnectButton: some View {
+        Button("Stop") { connection.stopReconnecting() }
+            .font(.subheadline.weight(.medium))
+            .frame(minHeight: 44)
+    }
+
     private func submit() {
         focus = nil
+        connection.stopReconnecting()
         Task {
             if await connection.connect(address: address, webKey: webKey, allowLocalHTTP: allowLoopbackHTTP,
                                         trustExternalAuth: trustExternalAuth) {

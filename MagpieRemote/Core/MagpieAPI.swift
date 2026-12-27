@@ -44,7 +44,21 @@ enum MagpieJSON: Codable, Equatable, Sendable {
 }
 
 enum MagpieAPIError: Error, LocalizedError, Equatable {
-    case unsafeAddress, invalidRoute, disconnected, signIn, notJSON, unexpectedReply, tooLarge, network, offline, timeout, tls, http(Int)
+    case unsafeAddress, invalidRoute, disconnected, signIn, notJSON, unexpectedReply, tooLarge, network, offline, timeout, tls
+    case http(Int, detail: String? = nil)
+
+    var serverError: String? {
+        if case let .http(_, detail) = self { return detail }
+        return nil
+    }
+
+    static func sanitizedServerError(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        let collapsed = raw.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).joined(separator: " ")
+        guard !collapsed.isEmpty else { return nil }
+        if collapsed.count <= 300 { return collapsed }
+        return String(collapsed.prefix(300)).trimmingCharacters(in: .whitespaces)
+    }
 
     var errorDescription: String? {
         switch self {
@@ -59,7 +73,7 @@ enum MagpieAPIError: Error, LocalizedError, Equatable {
         case .offline: return "Server unreachable. Check the address, network or VPN, then retry."
         case .timeout: return "The server took too long to respond. Refresh before repeating a change."
         case .tls: return "Secure connection failed. Use a certificate trusted by this device."
-        case let .http(code): return "Magpie returned HTTP \(code)."
+        case let .http(code, _): return "Magpie returned HTTP \(code)."
         }
     }
 
@@ -305,7 +319,15 @@ actor MagpieAPI {
         try Task.checkCancellation()
         guard (200..<300).contains(response.statusCode) else {
             if response.statusCode == 401 { cookie = nil; throw MagpieAPIError.signIn }
-            throw MagpieAPIError.http(response.statusCode)
+            let mime = response.mimeType?.lowercased() ?? ""
+            let detail: String?
+            if (mime == "application/json" || mime.hasSuffix("+json")),
+               let json = try? JSONDecoder().decode(MagpieJSON.self, from: data) {
+                detail = MagpieAPIError.sanitizedServerError(json["error"].stringValue)
+            } else {
+                detail = nil
+            }
+            throw MagpieAPIError.http(response.statusCode, detail: detail)
         }
         let quotaReading = response.value(forHTTPHeaderField: "X-Magpie-Reading") == "1"
         if response.statusCode == 204 { return .init(value: .null, quotaReading: quotaReading) }
