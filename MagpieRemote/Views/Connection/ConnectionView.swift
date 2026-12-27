@@ -21,7 +21,8 @@ struct ConnectionView: View {
     private enum Field: Hashable { case address, webKey }
     private var locked: Bool { privacy.locked || (lockPreference && !privacy.enabled) }
 
-    var body: some View {
+    // Three steps instead of one chain: the compiler gives up on the whole.
+    private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 introduction
@@ -43,6 +44,10 @@ struct ConnectionView: View {
         .navigationBarTitleDisplayMode(.inline)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: connection.isConnecting)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: connection.isReconnecting)
+    }
+
+    private var form: some View {
+        page
         .onAppear {
             beganConnected = connection.api != nil
             if !didPrefill {
@@ -76,16 +81,21 @@ struct ConnectionView: View {
         .onChange(of: trustExternalAuth) { _, enabled in
             if enabled { connection.stopReconnecting() }
         }
+    }
+
+    private var forgetting: Binding<SavedMagpieServer?> {
+        Binding(get: { locked ? nil : toForget }, set: { toForget = locked ? nil : $0 })
+    }
+
+    var body: some View {
+        form
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { toForget = nil; focus = nil }
         }
         .onChange(of: locked) { _, isLocked in
             if isLocked { toForget = nil; focus = nil }
         }
-        .alert(item: Binding(
-            get: { locked ? nil : toForget },
-            set: { toForget = locked ? nil : $0 }
-        )) { server in
+        .alert(item: forgetting) { server in
             Alert(title: Text("Forget this server?"),
                   message: Text("The saved Web Key for " + server.title + " will be removed from this device."),
                   primaryButton: .destructive(Text("Forget")) { Task { await connection.forget(server.id) } },
