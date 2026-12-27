@@ -144,12 +144,12 @@ private final class ScreenshotConsole: URLProtocol {
           {"id":2,"time":"2026-06-05T08:12:15Z","agent":"Editor","group":{"name":"Menulis","routing":"order"},
            "done":true,"ms":2060,"status":200,"served":"embun-2","order":\#(order),
            "tries":[{"id":"b","done":true,"status":429},{"id":"a","done":true,"status":200}]},
-          {"id":3,"time":"2026-06-05T08:13:05Z","agent":"sapabot","callerKeyName":"Omarchy","group":{"name":"Ringkas","routing":"smart"},
+          {"id":3,"time":"2026-06-05T08:13:05Z","agent":"Chatbot","callerKeyName":"Kantor","group":{"name":"Ringkas","routing":"smart"},
            "done":true,"ms":680,"status":200,"served":"pagi-mini","order":\#(order),"tries":[{"id":"c","done":true,"status":200}]},
-          {"id":4,"time":"2026-06-05T08:14:10Z","agent":"dsh","callerKeyName":"Rudlab","clientName":"Laptop","group":{"name":"Riset","routing":"order"},
+          {"id":4,"time":"2026-06-05T08:14:10Z","agent":"Terminal","callerKeyName":"Rumah","clientName":"Laptop","group":{"name":"Riset","routing":"order"},
            "done":true,"ms":550,"status":503,"order":\#(order),
            "tries":[{"id":"b","done":true,"status":429,"ms":180},{"id":"a","done":true,"status":503,"ms":357}]},
-          {"id":5,"seq":52,"time":"2026-06-05T08:15:26Z","clientName":"Tablet","callerKeyName":"Omarchy","agent":"sapabot","model":"group/cepat",
+          {"id":5,"seq":52,"time":"2026-06-05T08:15:26Z","clientName":"Tablet","callerKeyName":"Kantor","agent":"Chatbot","model":"group/cepat",
            "group":{"name":"Cepat","routing":"smart"},"order":\#(order),\#(latest)}]}
         """#
     }
