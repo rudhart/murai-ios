@@ -4,11 +4,11 @@
 
 The project was assembled in Linux, without Apple's SDK, Xcode, or a device. No iOS binary, signing result, TestFlight link, on-device performance number, or claim that XCTest passed on iOS is implied. The checked-in Xcode project has an app and a hosted unit-test target in the shared MagpieRemote scheme. Source validation is not a substitute for a build.
 
-App and hosted-test targets are at **build number 8** (`CURRENT_PROJECT_VERSION = 8`). Build 8 source updates were edited on Linux without running a Swift compiler or Xcode; native Swift compilation, simulator XCTest, actual Apple resource packaging and device behavior have not been verified yet. Server interactions were compared with the upstream handlers named in [Web-API.md](Web-API.md). No personal credentials or running production gateway were used.
+App and hosted-test targets are at **build number 8** (`CURRENT_PROJECT_VERSION = 8`). Commit 995f1ae built an unsigned IPA and passed all 61 tests on an iOS simulator in GitHub Actions on 2026-12-27; device behavior has not been verified yet. Server interactions were compared with the upstream handlers named in [Web-API.md](Web-API.md). No personal credentials or running production gateway were used.
 
 ## V8 release gate: manual GitHub Actions
 
-The checked-in `.github/workflows/ios-check.yml` is intentionally manual only. It has not been dispatched. After this source is in a private GitHub repository with Actions enabled:
+The checked-in `.github/workflows/ios-check.yml` is intentionally manual only. After this source is in a private GitHub repository with Actions enabled:
 
 1. Open **Actions → iOS build and offline tests → Run workflow** on the intended branch. GitHub must first discover the workflow on the default branch.
 2. The GitHub-hosted macOS 26 image supplies Xcode; the job requires Xcode 16 or newer, selects an installed and available iPhone/iOS 17+ simulator using its UDID, and runs the shared `MagpieRemote` Debug scheme's `test` action. The simulator build disables signing and uses no Magpie server credentials.
