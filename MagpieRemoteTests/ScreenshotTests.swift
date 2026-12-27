@@ -311,8 +311,8 @@ final class ScreenshotTests: XCTestCase {
     }
 
     @MainActor private func routing(_ name: String, dark: Bool = false, hidden: Bool = false,
-                                    fallback: Bool = false, size: DynamicTypeSize = .large, frames: Int = 1) async throws {
-        try await capture(name,waitingFor:"/api/gateway/trace",dark:dark,hidden:hidden,fallback:fallback,size:size,frames:frames) { api in
+                                    fallback: Bool = false, size: DynamicTypeSize = .large, frames: Int = 1, height: CGFloat = 812) async throws {
+        try await capture(name,waitingFor:"/api/gateway/trace",dark:dark,hidden:hidden,fallback:fallback,size:size,frames:frames,height:height) { api in
             let snapshot = try await RoutingSnapshot.load(api)
             let hero = try XCTUnwrap(snapshot.featured)
             XCTAssertEqual(hero.phase,fallback ? .active : .finished)
@@ -325,6 +325,9 @@ final class ScreenshotTests: XCTestCase {
 
     @MainActor func testRoutingDark() async throws { try await routing("Routing-dark",dark:true) }
     @MainActor func testRoutingLight() async throws { try await routing("Routing-light") }
+    @MainActor func testRoutingHistoryLight() async throws { try await routing("Routing-history-light",height:1800) }
+    @MainActor func testRoutingHistoryDark() async throws { try await routing("Routing-history-dark",dark:true,height:1800) }
+    @MainActor func testRoutingHistoryHidden() async throws { try await routing("Routing-history-hidden",hidden:true,height:1800) }
     @MainActor func testRoutingFallback() async throws { try await routing("Routing-fallback",fallback:true) }
     /// Consecutive frames, to look at the motion itself.
     @MainActor func testRoutingMotion() async throws { try await routing("Routing-motion",dark:true,fallback:true,frames:12) }

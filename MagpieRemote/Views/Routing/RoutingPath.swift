@@ -193,18 +193,37 @@ struct RoutingPathFrame: View {
         let entry = RoutingWire(from:from,hub:hub,vertical:vertical)
         entry.stroke(context,RoutingColors.wire,intensity)
 
+        // A failed last attempt still carries the comet, but its wire stays red.
+        let blue = route.phase == .failed || route.outcomes.last?.state == .failed ? nil : target
+        var exit: RoutingWire?
+        var failed = Path()
         var spare = Path()
-        for index in 0..<max(1,seats.count) where index != target {
+        for index in 0..<max(1,seats.count) {
             guard let row = bounds[index + 2] else { continue }
             let wire = RoutingWire(hub:hub,row:row,vertical:vertical)
-            if index < seats.count && seats[index].seat.attempts > 0 { wire.stroke(context,.red.opacity(0.7),0) }
-            else { spare.addPath(wire.path) }
+            if index == target { exit = wire }
+            if index == blue { continue }
+            if index < seats.count && seats[index].seat.attempts > 0 {
+                failed.addPath(wire.path)
+                failed.addPath(wire.arrow)
+            } else { spare.addPath(wire.path) }
         }
-        // One stroke for them all, so the shared rail isn't painted darker.
-        context.stroke(spare,with:.color(Color.secondary.opacity(0.35)),lineWidth:1.2)
 
-        let exit = target.flatMap { bounds[$0 + 2] }.map { RoutingWire(hub:hub,row:$0,vertical:vertical) }
-        exit?.stroke(context,RoutingColors.wire,frame?.hubOnly == true ? 0 : intensity)
+        // Reserve the full stroke even when the moving wire is translucent.
+        var occupied = Path()
+        if blue != nil, let exit {
+            exit.stroke(context,RoutingColors.wire,frame?.hubOnly == true ? 0 : intensity)
+            occupied = exit.path.strokedPath(RoutingWire.style)
+        }
+        if !failed.isEmpty {
+            let red = failed.strokedPath(RoutingWire.style)
+            context.fill(red.subtracting(occupied),with:.color(.red.opacity(0.7)))
+            occupied.addPath(red)
+        }
+        if !spare.isEmpty {
+            let grey = spare.strokedPath(StrokeStyle(lineWidth:1.2))
+            context.fill(grey.subtracting(occupied),with:.color(Color.secondary.opacity(0.35)))
+        }
 
         guard let frame else { return }
         for position in frame.positions {
@@ -230,6 +249,7 @@ struct RoutingPathFrame: View {
 }
 
 private struct RoutingWire {
+    static let style = StrokeStyle(lineWidth:2,lineCap:.round,lineJoin:.round)
     let path: Path
     let length: CGFloat
     private let end: CGPoint
@@ -267,16 +287,18 @@ private struct RoutingWire {
         path = line
     }
 
-    func stroke(_ context: GraphicsContext, _ color: Color, _ intensity: Double) {
-        guard length > 5 else { return }
-        context.stroke(path,with:.color(color.opacity(1 - 0.76 * intensity)),
-                       style:StrokeStyle(lineWidth:2,lineCap:.round,lineJoin:.round))
+    var arrow: Path {
         var arrow = Path()
         arrow.move(to:CGPoint(x:end.x - (down ? 4 : 5),y:end.y - (down ? 5 : 4)))
         arrow.addLine(to:end)
         arrow.addLine(to:CGPoint(x:end.x + (down ? 4 : -5),y:end.y + (down ? -5 : 4)))
-        context.stroke(arrow,with:.color(color.opacity(1 - intensity)),
-                       style:StrokeStyle(lineWidth:2,lineCap:.round,lineJoin:.round))
+        return arrow
+    }
+
+    func stroke(_ context: GraphicsContext, _ color: Color, _ intensity: Double) {
+        guard length > 5 else { return }
+        context.stroke(path,with:.color(color.opacity(1 - 0.76 * intensity)),style:Self.style)
+        context.stroke(arrow,with:.color(color.opacity(1 - intensity)),style:Self.style)
     }
 
     func comet(_ context: GraphicsContext, at progress: Double, reply: Bool, tint: Color) {
