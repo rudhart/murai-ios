@@ -117,6 +117,15 @@ jobs:
             ditto -c -k --keepParent "$result" "$result.zip"
           fi
 
+      - name: Keep screenshots apart from the large result bundle
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: magpie-screenshots
+          path: ${{ runner.temp }}/magpie-ios-check/attachments/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Retain diagnostic logs and test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -126,6 +135,5 @@ jobs:
             ${{ runner.temp }}/magpie-ios-check/*.txt
             ${{ runner.temp }}/magpie-ios-check/*.log
             ${{ runner.temp }}/magpie-ios-check/*.xcresult.zip
-            ${{ runner.temp }}/magpie-ios-check/attachments/
           if-no-files-found: warn
           retention-days: 14
