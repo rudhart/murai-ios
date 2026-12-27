@@ -204,7 +204,7 @@ private struct GroupForm: View {
                     .accessibilityLabel("Test \(caption(choice))")
                     .disabled(locked || tests[choice.id] != nil)
                 if let result = results[choice.id] {
-                    Text(display(summary(result))).font(.footnote)
+                    Label(result.summary(hideAccounts:hideAccounts),systemImage:result.symbol).font(.footnote)
                 }
             } else {
                 Text("Can’t be tested one by one").font(.footnote).foregroundStyle(.secondary)
@@ -236,16 +236,6 @@ private struct GroupForm: View {
             guard !Task.isCancelled else { return }
             tests[id] = nil
             if !locked { results[id] = result }
-        }
-    }
-
-    private func summary(_ result: ModelTestResult) -> String {
-        switch result.outcome {
-        case .answered: return result.milliseconds.map { "Answered in \($0) ms" } ?? "Answered"
-        case .queued: return "Queued by the provider"
-        case .failed:
-            let status = result.status.map { "HTTP \($0)" }
-            return ["Failed",status,result.message].compactMap { $0 }.joined(separator:" · ")
         }
     }
 }

@@ -41,6 +41,12 @@ Run these against synthetic fixtures, a disposable simulator, or a separately au
 - [ ] Verify leaving the screen, locking the app, or switching/disconnecting the active server cancels running model tests, dismisses the confirmation dialog, and prevents starting tests while locked.
 - [ ] Open **Model catalog** for a paused provider and for a provider with a `modelTest` restriction: verify the unavailability reason is shown instead of **Test** and **Test all** buttons.
 
+### Moving threads on Routing
+
+- [ ] Send requests from two clients: verify the thread counts match the retained trace, comets travel client → Magpie → provider, and a request in progress brightens its own threads and sends rings from the logo. The names and numbers must match without looking at colour.
+- [ ] Verify the motion stops when the feed is stale, the app is in the background, the drawer or another tab is open, the card is scrolled away, or Reduce Motion is on. At Accessibility text sizes a text list replaces the threads.
+- [ ] Leave the screen open for ten minutes on a phone and check heat and battery use.
+
 ### Routing groups editing and history
 
 - [ ] Create, edit (name, strategy, member order/addition/removal, manual pick), delete/hide, give back (`refind`), test individual members, and view/restore version history on a disposable staging group. Verify conflict detection aborts saves if the group changed on the server and unknown configuration fields survive a save untouched.
