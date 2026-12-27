@@ -218,18 +218,18 @@ private struct MRWorkspace: View {
 
     private var compactWorkspace: some View {
         ZStack(alignment: .leading) {
-            // Keep all five native tab/stack identities. Hide only the system
-            // tab bar and expose three quick actions in our safe-area dock.
-            TabView(selection: $selected) {
-                ForEach(MRDestination.allCases) { item in
-                    destination(item)
-                        .toolbar(.hidden, for: .tabBar)
-                        .tabItem { Label(item.title, systemImage: item.symbol) }
-                        .tag(item)
+            // An outer safeAreaInset can be lost inside the tabs' native navigation stacks.
+            VStack(spacing: 0) {
+                TabView(selection: $selected) {
+                    ForEach(MRDestination.allCases) { item in
+                        destination(item)
+                            .toolbar(.hidden, for: .tabBar)
+                            .tabItem { Label(item.title, systemImage: item.symbol) }
+                            .tag(item)
+                    }
                 }
-            }
-            .toolbar(.hidden, for: .tabBar)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+                .toolbar(.hidden, for: .tabBar)
+
                 MRDock(selected: selected, select: selectDock, showMore: { setDrawer(true) },
                        allowsRoutingHint: isAtRoot(.overview))
             }
