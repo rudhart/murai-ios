@@ -38,9 +38,11 @@ It follows the iPhone's language and stops all motion when Reduce Motion is on. 
 
 There is no App Store or TestFlight version. Either way, you sign it yourself.
 
+**Ready-made IPA:** download it from [Releases](https://github.com/rudhart/murai-ios/releases/latest) and install it with a sideloading tool such as AltStore, SideStore or iloader. The file is unsigned, so it will not install by tapping it. With a free Apple ID, the app has to be signed again every 7 days.
+
 **With Xcode 16 or newer:** open `MagpieRemote.xcodeproj`, choose your team under **Signing & Capabilities**, change the bundle identifier if Xcode asks, and press **⌘R**.
 
-**Without a Mac:** fork this repository, run **Actions → Build unsigned IPA**, download the artifact and sideload it with a signing tool such as AltStore or SideStore.
+To build the IPA yourself without a Mac, fork this repository and run **Actions → Build unsigned IPA**.
 
 ## Connect
 
