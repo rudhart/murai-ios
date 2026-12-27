@@ -252,12 +252,17 @@ enum ManageCatalog {
         let routing = label(g,["routing"],"smart")
         let picked = label(g,["picked","pick"],"")
         let members = rows(g,"memberInfo")
-        var e = ManageEntry(id: id, title: title, subtitle: "\(routing.capitalized) routing",
+        var e = ManageEntry(id: id, title: title, subtitle: GroupStrategy(routing).title,
                             status: RoutingReadiness.status(off:off,ready:g["ready"].boolValue).rawValue)
         if !auto {
             e.commands.append(command(off ? "Enable group" : "Disable group", "Change whether agents can use \(title). Its members and configuration are kept.", "/api/groups/switch", ["id":.string(id),"on":.bool(off)], caution: !off))
         }
         e.commands.append(command("Duplicate group", "Create a separate copy of \(title) with a new name. The original remains unchanged.", "/api/groups/copy", ["id":.string(id)], input:"name"))
+        if g["refind"].boolValue == true {
+            e.commands.append(command("Give back to Magpie", "Magpie will replace your changes and manage this group automatically again.", "/api/groups/refind", ["id":.string(id)], caution:true))
+        }
+        let removal = auto ? "Hide this automatic group. Agents will no longer be able to use it." : "Delete this group. Agents using it may need a new route."
+        e.commands.append(command(auto ? "Hide automatic group" : "Delete group", removal, "/api/groups/delete", ["id":.string(id)], caution:true))
         let fallbackMembers = strings(g["members"]).map { MagpieJSON.object(["id":.string($0)]) }
         let lines = (members.isEmpty ? fallbackMembers : members).compactMap { m -> ManageLine? in
             let ref = val(m,"id"); guard !ref.isEmpty else { return nil }
