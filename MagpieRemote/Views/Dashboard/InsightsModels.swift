@@ -28,7 +28,9 @@ struct PoolSlice: Identifiable {
     let id: String, name: String, calls: Int
 }
 struct PoolSummary {
-    let calls, errors, input, output, unpriced: Int?
+    let calls, errors, input, output, cacheRead, unpriced: Int?
+    /// Same sum as the web console's Tokens tile.
+    var tokens: Int? { input.flatMap { i in output.map { i + $0 } } }
     let cost: Double?
     let partial: Bool
     let busiest: [PoolSlice]
@@ -36,6 +38,7 @@ struct PoolSummary {
         guard value.objectValue != nil, value["calls"].intValue != nil || value["models"].arrayValue != nil else { throw InsightIssue.incompatible }
         calls = value["calls"].intValue; errors = value["errors"].intValue
         input = value["input"].intValue; output = value["output"].intValue
+        cacheRead = value["cache_read"].intValue
         cost = value["cost"].doubleValue; unpriced = value["unpriced"].intValue
         partial = InsightFormat.incomplete(value)
         busiest = (value["models"].arrayValue ?? []).enumerated().compactMap { pair -> PoolSlice? in

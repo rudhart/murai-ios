@@ -96,6 +96,7 @@ final class MagpieContractTests: XCTestCase {
         XCTAssertEqual(summary.calls, 3)
         XCTAssertNil(summary.errors)
         XCTAssertNil(summary.cost)
+        XCTAssertNil(summary.tokens)
         XCTAssertEqual(summary.busiest.map(\.name), ["Fixture"])
         XCTAssertThrowsError(try PoolSummary(.object([:])))
     }
@@ -198,6 +199,13 @@ final class MagpieContractTests: XCTestCase {
         let now = try XCTUnwrap(InsightFormat.date("2026-01-03T00:00:00Z"))
         XCTAssertEqual(result.nextReportedReset(after: now)?.window, "Weekly")
         XCTAssertThrowsError(try QuotaSnapshot(.array([.string("bad row")])))
+    }
+
+    func testTokenTotalMatchesTheWebConsole() throws {
+        let summary = try PoolSummary(.object(["calls": .number(76), "input": .number(212_296), "output": .number(16_834), "cache_read": .number(610_176)]))
+        XCTAssertEqual(summary.tokens, 229_130)
+        XCTAssertEqual(summary.cacheRead, 610_176)
+        XCTAssertEqual(InsightPeriod.allCases.map(\.rawValue), ["today", "7d", "30d"])
     }
 
     func testUnreadWarningAndMatchingScope() throws {

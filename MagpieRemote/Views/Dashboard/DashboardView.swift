@@ -16,7 +16,6 @@ struct DashboardView: View {
     @ScaledMetric(relativeTo: .largeTitle) private var displaySize: CGFloat = 52
 
     private var hostID: ObjectIdentifier? { connection.api.map { ObjectIdentifier($0) } }
-    private var requestID: String { "\(String(describing: hostID)):\(window.rawValue)" }
     private var reading: Reading? { origin == hostID ? readings[window] : nil }
     private var message: String? { origin == hostID ? problems[window] : nil }
 
@@ -43,6 +42,10 @@ struct DashboardView: View {
                             Text("Waiting for overview data").font(.caption).foregroundStyle(.secondary)
                         }
                     }.padding(.vertical, 4)
+                }.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+
+                totals
+                Section {
                     Picker("Time range", selection: $window) {
                         ForEach(InsightPeriod.allCases) { Text($0.label).tag($0) }
                     }.pickerStyle(.segmented)
@@ -114,8 +117,19 @@ struct DashboardView: View {
         }
         .listStyle(.insetGrouped).scrollContentBackground(.hidden).background(MRTheme.canvas)
         .navigationTitle("Overview")
-        .task(id: requestID) { await refresh() }
+        .task(id: hostID) { await refresh() }
         .refreshable { await refresh() }
+    }
+
+    private var totals: some View {
+        Section {
+            ForEach(InsightPeriod.allCases) { period in
+                UsageTotalRow(period: period, summary: origin == hostID ? readings[period]?.summary : nil,
+                              failed: origin == hostID && problems[period] != nil)
+            }.listRowBackground(MRTheme.surface)
+        } header: { Text("Total usage") } footer: {
+            Text("Tokens are input plus output; cache reads are counted separately. 7 and 30 days include today.")
+        }
     }
 
     @MainActor private func refresh() async {
@@ -125,18 +139,51 @@ struct DashboardView: View {
             origin = host; readings = [:]; problems = [:]; checkedAt = nil
         }
         let ticket = UUID(); version = ticket; loading = true
-        let period = window
         defer { if version == ticket { loading = false } }
+        async let today: Void = read(.today, api: api, ticket: ticket)
+        async let week: Void = read(.week, api: api, ticket: ticket)
+        async let month: Void = read(.month, api: api, ticket: ticket)
+        _ = await (today, week, month)
+    }
+
+    @MainActor private func read(_ period: InsightPeriod, api: MagpieAPI, ticket: UUID) async {
         do {
             let value = try await api.get("/api/usage", query: period.query + [InsightScope.gateway.query])
             let result = try PoolSummary(value)
-            guard !Task.isCancelled, ticket == version, connection.api === api, period == window else { return }
+            guard !Task.isCancelled, ticket == version, connection.api === api else { return }
             let date = Date()
             readings[period] = .init(summary: result, date: date); checkedAt = date; problems[period] = nil
         } catch {
-            guard !Task.isCancelled, ticket == version, connection.api === api, period == window else { return }
+            guard !Task.isCancelled, ticket == version, connection.api === api else { return }
             problems[period] = InsightFormat.problem(error)
         }
+    }
+}
+
+private struct UsageTotalRow: View {
+    let period: InsightPeriod, summary: PoolSummary?, failed: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) { title; Spacer(minLength: 12); tokens }
+                VStack(alignment: .leading, spacing: 4) { title; tokens }
+            }
+            Text(detail).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            if failed || summary?.partial == true {
+                Label(failed ? (summary == nil ? "Couldn’t read this total" : "Last successful read") : "May be incomplete",
+                      systemImage: "exclamationmark.circle")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }.padding(.vertical, 4).accessibilityElement(children: .combine)
+    }
+
+    private var title: some View { Text(period.label).font(.subheadline.weight(.medium)) }
+    private var tokens: some View {
+        Text("\(InsightFormat.count(summary?.tokens)) tokens").font(.title3.weight(.semibold)).monospacedDigit()
+    }
+    private var detail: String {
+        "\(InsightFormat.count(summary?.calls)) requests · \(InsightFormat.cost(summary?.cost)) · \(InsightFormat.count(summary?.cacheRead)) cache read"
     }
 }
 

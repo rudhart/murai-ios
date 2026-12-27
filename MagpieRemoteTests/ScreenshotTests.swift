@@ -34,9 +34,13 @@ private final class ScreenshotConsole: URLProtocol {
         switch url.path {
         case "/api/state": return #"{"catalog":"demo","settings":{},"agents":[]}"#
         case "/api/gateway/trace": return trace(fallback:url.host == "fallback.example.com")
+        case "/api/usage" where url.query?.contains("period=7d") == true:
+            return #"{"calls":1940,"errors":7,"input":7940926,"output":1114052,"cache_read":72655630,"cost":1.75,"models":[]}"#
+        case "/api/usage" where url.query?.contains("period=30d") == true:
+            return #"{"calls":9142,"errors":47,"input":41177075,"output":3907841,"cache_read":392785012,"cost":6.96,"models":[]}"#
         case "/api/usage":
             return #"""
-            {"calls":248,"errors":3,"input":102340,"output":48600,"cost":1.82,
+            {"calls":248,"errors":3,"input":102340,"output":48600,"cache_read":610176,"cost":1.82,
              "models":[{"name":"embun-2","calls":133},{"name":"senja-1","calls":85},{"name":"pagi-mini","calls":30}]}
             """#
         case "/api/usage/requests":
@@ -151,6 +155,7 @@ final class ScreenshotTests: XCTestCase {
 
         // Register after model checks so only the view's own GET can satisfy the wait.
         let loaded = path.map { expectation(forNotification:ScreenshotConsole.loaded($0),object:nil) }
+        loaded?.assertForOverFulfill = false // Overview reads three periods at once.
         window.rootViewController = UIHostingController(rootView:root)
         window.makeKeyAndVisible()
         if let loaded { await fulfillment(of:[loaded],timeout:6) }
