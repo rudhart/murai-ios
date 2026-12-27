@@ -341,7 +341,11 @@ struct PoolQuotaView: View {
                             }
                             if card.windows.isEmpty { Text("No quota window reported").foregroundStyle(.secondary) }
                             ForEach(card.windows) { window in windowRow(window) }
-                        } header: { Text(MRAccounts.text(card.name, hidden: hideAccounts)) }
+                        } header: {
+                            ProviderLabel(icon: card.icon, size: 24) {
+                                Text(MRAccounts.text(card.name, hidden: hideAccounts)).lineLimit(nil)
+                            }
+                        }
                     }
                 }
             }

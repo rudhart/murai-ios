@@ -154,10 +154,12 @@ struct ManageListView: View {
                 Section {
                     ForEach(visible) { entry in
                         NavigationLink { ManageDetail(store:store, recordID:entry.id) } label: {
-                            VStack(alignment:.leading,spacing:5) {
-                                Text(entry.displayTitle(hideAccounts: hideAccounts)).font(.body.weight(.medium))
-                                Text([entry.displaySubtitle(hideAccounts: hideAccounts), entry.status].compactMap { $0 }.joined(separator:" · "))
-                                    .font(.caption).foregroundStyle(.secondary)
+                            ProviderLabel(icon: entry.icon, showLogo: area == .providers) {
+                                VStack(alignment:.leading,spacing:5) {
+                                    Text(entry.displayTitle(hideAccounts: hideAccounts)).font(.body.weight(.medium))
+                                    Text([entry.displaySubtitle(hideAccounts: hideAccounts), entry.status].compactMap { $0 }.joined(separator:" · "))
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
                             }.padding(.vertical,4).accessibilityElement(children:.combine)
                         }
                     }
@@ -192,11 +194,13 @@ private struct ManageDetail: View {
         List {
             if let entry {
                 Section {
-                    VStack(alignment:.leading,spacing:7) {
-                        if let status = entry.status {
-                            Text(status.uppercased()).font(.caption2.weight(.bold)).tracking(1.2).foregroundStyle(MRTheme.accent)
+                    ProviderLabel(icon: entry.icon, showLogo: store.area == .providers) {
+                        VStack(alignment:.leading,spacing:7) {
+                            if let status = entry.status {
+                                Text(status.uppercased()).font(.caption2.weight(.bold)).tracking(1.2).foregroundStyle(MRTheme.accent)
+                            }
+                            Text(entry.displaySubtitle(hideAccounts: hideAccounts)).font(.title3.weight(.medium))
                         }
-                        Text(entry.displaySubtitle(hideAccounts: hideAccounts)).font(.title3.weight(.medium))
                     }.padding(.vertical,5)
                 }.listRowBackground(Color.clear)
                 if let issue = store.problem {

@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
@@ -101,12 +102,13 @@ struct MagpieRead: Sendable {
     let quotaReading: Bool
 }
 
-// URLSession normally buffers an entire JSON response. This delegate cancels
+// URLSession normally buffers an entire response. This delegate cancels
 // oversized transfers before retaining their bodies and never follows redirects.
 private final class MagpieHTTP: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     private struct Flight {
         var data = Data()
         var failure: Error?
+        let limit: Int
         let continuation: CheckedContinuation<(Data, HTTPURLResponse), Error>
     }
     private final class Ticket: @unchecked Sendable {
@@ -124,7 +126,6 @@ private final class MagpieHTTP: NSObject, URLSessionDataDelegate, @unchecked Sen
         }
     }
 
-    private let limit = 16 * 1024 * 1024
     private let lock = NSLock()
     private var flights: [Int: Flight] = [:]
     private var session: URLSession!
@@ -149,14 +150,14 @@ private final class MagpieHTTP: NSObject, URLSessionDataDelegate, @unchecked Sen
 
     func invalidate() { session.invalidateAndCancel() }
 
-    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+    func send(_ request: URLRequest, limit: Int = 16 * 1024 * 1024) async throws -> (Data, HTTPURLResponse) {
         let ticket = Ticket()
         return try await withTaskCancellationHandler(operation: {
             try Task.checkCancellation()
             return try await withCheckedThrowingContinuation { continuation in
                 let task = session.dataTask(with: request)
                 lock.lock()
-                flights[task.taskIdentifier] = Flight(continuation: continuation)
+                flights[task.taskIdentifier] = Flight(limit: limit, continuation: continuation)
                 lock.unlock()
                 ticket.start(task)
             }
@@ -170,16 +171,18 @@ private final class MagpieHTTP: NSObject, URLSessionDataDelegate, @unchecked Sen
 
     func urlSession(_ session: URLSession, dataTask task: URLSessionDataTask, didReceive response: URLResponse,
                     completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
-        if response.expectedContentLength > Int64(limit) {
-            lock.lock(); flights[task.taskIdentifier]?.failure = MagpieAPIError.tooLarge; lock.unlock()
-            completionHandler(.cancel)
-        } else { completionHandler(.allow) }
+        lock.lock()
+        let limit = flights[task.taskIdentifier]?.limit ?? 0
+        let oversized = response.expectedContentLength > Int64(limit)
+        if oversized { flights[task.taskIdentifier]?.failure = MagpieAPIError.tooLarge }
+        lock.unlock()
+        completionHandler(oversized ? .cancel : .allow)
     }
 
     func urlSession(_ session: URLSession, dataTask task: URLSessionDataTask, didReceive data: Data) {
         lock.lock()
         let id = task.taskIdentifier
-        guard let count = flights[id]?.data.count else { lock.unlock(); return }
+        guard let count = flights[id]?.data.count, let limit = flights[id]?.limit else { lock.unlock(); return }
         if data.count > limit - count {
             flights[id]?.failure = MagpieAPIError.tooLarge
             lock.unlock()
@@ -212,12 +215,15 @@ actor MagpieAPI {
     private var cookie: String?
     private var closed = false
     private var signingIn: Task<String?, Error>?
+    private let logos = NSCache<NSString, UIImage>()
+    private var logoTasks: [String: Task<UIImage?, Never>] = [:]
 
     init(baseURL: URL, webKey: String, protocolClasses: [AnyClass]? = nil) {
         self.baseURL = baseURL
         self.webKey = webKey
         self.http = MagpieHTTP(protocolClasses: protocolClasses)
         self.patientHTTP = MagpieHTTP(protocolClasses: protocolClasses, idle: 190, total: 190)
+        logos.countLimit = 128
     }
 
     deinit { http.invalidate(); patientHTTP.invalidate() }
@@ -231,16 +237,19 @@ actor MagpieAPI {
         return c.scheme?.lowercased() == "http" && ["localhost", "127.0.0.1", "::1", "[::1]"].contains(host)
     }
 
+    static func isRouteSegment(_ segment: Substring) -> Bool {
+        !segment.isEmpty && segment != "." && segment != ".." &&
+        segment.utf8.allSatisfy { (65...90).contains($0) || (97...122).contains($0) || (48...57).contains($0) || [45, 95, 46].contains($0) }
+    }
+
     private func url(_ route: String, query: [URLQueryItem] = []) throws -> URL {
         guard !closed else { throw MagpieAPIError.disconnected }
         guard Self.isPermittedBase(baseURL),
               var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false) else { throw MagpieAPIError.unsafeAddress }
         let path = route.hasPrefix("/") ? String(route.dropFirst()) : route
         guard !path.isEmpty,
-              path.split(separator: "/", omittingEmptySubsequences: false).allSatisfy({ segment in
-                  !segment.isEmpty && segment != "." && segment != ".." &&
-                  segment.utf8.allSatisfy { (65...90).contains($0) || (97...122).contains($0) || (48...57).contains($0) || [45, 95, 46].contains($0) }
-              }) else { throw MagpieAPIError.invalidRoute }
+              path.split(separator: "/", omittingEmptySubsequences: false).allSatisfy(Self.isRouteSegment)
+        else { throw MagpieAPIError.invalidRoute }
         let prefix = components.percentEncodedPath
         components.percentEncodedPath = (prefix.hasSuffix("/") ? prefix : prefix + "/") + path
         components.queryItems = query.isEmpty ? nil : query
@@ -303,15 +312,20 @@ actor MagpieAPI {
         return response.value
     }
 
-    private func perform(_ path: String, query: [URLQueryItem], method: String, body: MagpieJSON?, patient: Bool = false) async throws -> MagpieRead {
+    private func transfer(_ path: String, query: [URLQueryItem], method: String, body: MagpieJSON?,
+                          patient: Bool = false, image: Bool = false) async throws -> (Data, HTTPURLResponse) {
         let address = try url(path, query: query)
         let cleanPath = path.hasPrefix("/") ? String(path.dropFirst()) : path
-        guard cleanPath.hasPrefix("api/") else { throw MagpieAPIError.invalidRoute }
+        if image {
+            guard let prefix = ["api/icons/", "icons/"].first(where: { cleanPath.hasPrefix($0) }),
+                  !cleanPath.dropFirst(prefix.count).contains("/") else { throw MagpieAPIError.invalidRoute }
+        } else if !cleanPath.hasPrefix("api/") { throw MagpieAPIError.invalidRoute }
         try Task.checkCancellation()
         try await signIn()
         try Task.checkCancellation()
         guard !closed else { throw MagpieAPIError.disconnected }
         var r = request(address, method: method)
+        if image { r.setValue("image/*", forHTTPHeaderField: "Accept") }
         if let cookie { r.setValue(cookie, forHTTPHeaderField: "Cookie") }
         if let body {
             r.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -319,7 +333,7 @@ actor MagpieAPI {
         }
         // A request's own 60 s default must not cut a patient call short.
         if patient { r.timeoutInterval = 190 }
-        let (data, response) = try await (patient ? patientHTTP : http).send(r)
+        let (data, response) = try await (patient ? patientHTTP : http).send(r, limit: (image ? 1 : 16) * 1024 * 1024)
         guard !closed else { throw MagpieAPIError.disconnected }
         try Task.checkCancellation()
         guard (200..<300).contains(response.statusCode) else {
@@ -334,6 +348,11 @@ actor MagpieAPI {
             }
             throw MagpieAPIError.http(response.statusCode, detail: detail)
         }
+        return (data, response)
+    }
+
+    private func perform(_ path: String, query: [URLQueryItem], method: String, body: MagpieJSON?, patient: Bool = false) async throws -> MagpieRead {
+        let (data, response) = try await transfer(path, query: query, method: method, body: body, patient: patient)
         let quotaReading = response.value(forHTTPHeaderField: "X-Magpie-Reading") == "1"
         if response.statusCode == 204 { return .init(value: .null, quotaReading: quotaReading) }
         let mime = response.mimeType?.lowercased() ?? ""
@@ -342,8 +361,37 @@ actor MagpieAPI {
         catch { throw MagpieAPIError.unexpectedReply }
     }
 
+    func image(_ path: String) async throws -> (data: Data, mime: String) {
+        let (data, response) = try await transfer(path, query: [], method: "GET", body: nil, image: true)
+        guard let mime = response.mimeType?.lowercased(), mime.hasPrefix("image/"), mime.count > 6
+        else { throw MagpieAPIError.unexpectedReply }
+        return (data, mime)
+    }
+
+    func providerLogo(_ name: String?) async -> UIImage? {
+        guard !closed, let name, let path = ProviderIcon.route(name) else { return nil }
+        if let cached = logos.object(forKey: name as NSString) { return cached }
+        let task: Task<UIImage?, Never>
+        if let current = logoTasks[name] { task = current }
+        else {
+            task = Task {
+                defer { logoTasks[name] = nil }
+                guard let file = try? await image(path),
+                      let logo = await ProviderIcon.decode(file.data, mime: file.mime), !closed else { return nil }
+                logos.setObject(logo, forKey: name as NSString)
+                return logo
+            }
+            logoTasks[name] = task
+        }
+        let logo = await task.value
+        return closed ? nil : logo
+    }
+
     func disconnect() {
         closed = true
+        for task in logoTasks.values { task.cancel() }
+        logoTasks.removeAll()
+        logos.removeAllObjects()
         signingIn?.cancel()
         signingIn = nil
         webKey = ""

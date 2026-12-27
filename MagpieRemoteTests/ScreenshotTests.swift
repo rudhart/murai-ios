@@ -18,16 +18,43 @@ private final class ScreenshotConsole: URLProtocol {
 
     override func startLoading() {
         guard let url = request.url, url.host == "example.com" || url.host == "fallback.example.com",
-              request.httpMethod == "GET" || url.path == "/api/groups/history", let body = Self.responseBody(url),
+              request.httpMethod == "GET" || url.path == "/api/groups/history", let response = Self.response(url),
               let reply = HTTPURLResponse(url:url,statusCode:200,httpVersion:"HTTP/1.1",
-                                          headerFields:["Content-Type":"application/json"]) else {
+                                          headerFields:["Content-Type":response.mime]) else {
             client?.urlProtocol(self,didFailWithError:URLError(.unsupportedURL))
             return
         }
         client?.urlProtocol(self,didReceive:reply,cacheStoragePolicy:.notAllowed)
-        client?.urlProtocol(self,didLoad:Data(body.utf8))
+        client?.urlProtocol(self,didLoad:response.data)
         client?.urlProtocolDidFinishLoading(self)
         NotificationCenter.default.post(name:Self.loaded(url.path),object:nil)
+    }
+
+    private static func response(_ url: URL) -> (mime: String, data: Data)? {
+        switch url.path {
+        case "/icons/cloud.svg":
+            let svg = ##"""
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#7026ea">
+              <path d="M8 26a7 7 0 0 1-1-14 10 10 0 0 1 19 2 6 6 0 0 1-1 12Z"/>
+            </svg>
+            """##
+            return ("image/svg+xml", Data(svg.utf8))
+        case "/api/icons/sun.webp":
+            let png = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64)).pngData { context in
+                let canvas = context.cgContext
+                canvas.setFillColor(red: 1, green: 0.4, blue: 0, alpha: 1)
+                canvas.translateBy(x: 32, y: 32)
+                canvas.fillEllipse(in: CGRect(x: -18, y: -18, width: 36, height: 36))
+                for _ in 0..<8 {
+                    canvas.fill(CGRect(x: -3, y: 22, width: 6, height: 10))
+                    canvas.rotate(by: .pi / 4)
+                }
+            }
+            return ("image/png", png)
+        default:
+            guard let body = responseBody(url) else { return nil }
+            return ("application/json", Data(body.utf8))
+        }
     }
 
     private static func responseBody(_ url: URL) -> String? {
@@ -47,10 +74,11 @@ private final class ScreenshotConsole: URLProtocol {
             return #"{"period":"30d","cost":5.2765,"alone":8.9734,"calls":4572,"groups":[]}"#
         case "/api/usage/quotas":
             return #"""
-            [{"provider":"awan","name":"Awan","plan":"Free plan","user":"dewi","readAt":"2026-06-05T08:15:26Z",
+            [{"provider":"awan","name":"Awan","icon":"cloud","plan":"Free plan","user":"dewi","readAt":"2026-06-05T08:15:26Z",
               "checkin":{"at":"2026-06-04T03:59:37Z","outcome":"claimed"},
               "windows":[{"name":"Credits","used":1.04,"display":"2.6 / 250","resetsAt":"2026-06-30T15:59:59Z","runsOut":27.4,"runsOutAt":"2026-06-06T21:58:36Z"}]},
-             {"provider":"cerah","name":"Cerah","plan":"Lite","user":"raka","windows":[],"error":"HTTP 403: user is not authorized to read usage"}]
+             {"provider":"cerah","name":"Cerah","icon":"file:sun.webp","plan":"Lite","user":"raka","windows":[],"error":"HTTP 403: user is not authorized to read usage"},
+             {"provider":"langit","name":"Langit","windows":[]}]
             """#
         case "/api/usage/requests":
             return #"""
@@ -87,10 +115,12 @@ private final class ScreenshotConsole: URLProtocol {
             """#
         case "/api/providers":
             return #"""
-            {"providers":[{"id":"awan","name":"Awan","models":[
+            {"providers":[{"id":"awan","name":"Awan","icon":"cloud","models":[
               {"id":"embun-2","name":"Embun 2","on":true,"context":200000},
               {"id":"embun-mini","name":"Embun Mini","on":true,"context":128000},
-              {"id":"embun-1","name":"Embun 1","on":false,"context":64000}]}]}
+              {"id":"embun-1","name":"Embun 1","on":false,"context":64000}]},
+              {"id":"cerah","name":"Cerah","icon":"file:sun.webp","models":[{"id":"pagi-mini","name":"Pagi Mini","on":true}]},
+              {"id":"langit","name":"Langit","off":true,"models":[]}]}
             """#
         case "/api/model-speeds":
             return #"{"awan/embun-2":{"ttft":1140,"tps":234.2,"n":205},"awan/embun-mini":{"ttft":420,"tps":310.5,"n":48}}"#
@@ -125,9 +155,31 @@ private final class ScreenshotConsole: URLProtocol {
 }
 
 final class ScreenshotTests: XCTestCase {
+    @MainActor private func waitForLogos(in window: UIWindow) async throws {
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(10))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let renderer = UIGraphicsImageRenderer(bounds: window.bounds, format: format)
+        while clock.now < deadline {
+            let image = renderer.image { _ in _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
+            let pixels = try rgbaPixels(image, width: Int(window.bounds.width / 2), height: Int(window.bounds.height / 2))
+            // Both fixture colors must be on screen, including the asynchronously rasterized cloud.
+            var cloud = 0, sun = 0
+            for i in stride(from: 0, to: pixels.count, by: 4) {
+                let r = pixels[i], g = pixels[i + 1], b = pixels[i + 2]
+                if (100...124).contains(r), (26...50).contains(g), b > 220 { cloud += 1 }
+                if r > 240, (75...120).contains(g), b < 16 { sun += 1 }
+                if cloud >= 5 && sun >= 5 { return }
+            }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTFail("Timed out waiting for the cloud and sun logos")
+    }
+
     @MainActor private func capture<Content: View>(
         _ name: String, waitingFor path: String? = nil, dark: Bool = false, hidden: Bool = false,
-        fallback: Bool = false, size: DynamicTypeSize = .large, frames: Int = 1, height: CGFloat = 812,
+        fallback: Bool = false, size: DynamicTypeSize = .large, frames: Int = 1, height: CGFloat = 812, logos: Bool = false,
         view: @MainActor (MagpieAPI) async throws -> Content
     ) async throws {
         let domain = "screenshots.\(UUID())"
@@ -168,9 +220,12 @@ final class ScreenshotTests: XCTestCase {
         window.rootViewController = UIHostingController(rootView:root)
         window.makeKeyAndVisible()
         if let loaded { await fulfillment(of:[loaded],timeout:6) }
-        // Give SwiftUI time to apply the decoded response and lay out lazy rows.
-        // The routing threads take 1.1 s to draw in.
-        try await Task.sleep(for:.milliseconds(1500))
+        if logos {
+            try await waitForLogos(in: window)
+        } else {
+            // The routing threads take 1.1 s to draw in.
+            try await Task.sleep(for:.milliseconds(1500))
+        }
         window.layoutIfNeeded()
         XCTAssertEqual(window.bounds.size,frame.size)
         for index in 1...frames {
@@ -228,7 +283,15 @@ final class ScreenshotTests: XCTestCase {
     }
 
     @MainActor func testQuotas() async throws {
-        try await capture("Quotas",waitingFor:"/api/usage/quotas",height:1200) { _ in NavigationStack { PoolQuotaView() } }
+        try await capture("Quotas",waitingFor:"/api/usage/quotas",height:1200,logos:true) { _ in NavigationStack { PoolQuotaView() } }
+    }
+
+    @MainActor func testProviders() async throws {
+        for dark in [false, true] {
+            try await capture(dark ? "Providers-dark" : "Providers-light", waitingFor: "/api/providers", dark: dark, logos: true) { api in
+                NavigationStack { ManageListView(area: .providers, api: api) }
+            }
+        }
     }
 
     @MainActor func testManage() async throws {

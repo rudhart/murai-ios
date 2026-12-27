@@ -82,6 +82,7 @@ struct ManageEntry: Identifiable, Sendable {
     var id: String
     var title: String
     var subtitle: String
+    var icon: String? = nil
     var status: String? = nil
     var commands: [ManageCommand] = []
     var blocks: [ManageBlock] = []
@@ -231,6 +232,7 @@ enum ManageCatalog {
         let off = p["off"].boolValue ?? false
         let models = rows(p,"models")
         var e = ManageEntry(id: id, title: title, subtitle: String(localized: "\(models.count) models"), status: off ? paused : String(localized: "Enabled"))
+        e.icon = p["icon"].stringValue
         let availability = off ? String(localized: "Resume provider") : String(localized: "Pause provider")
         e.commands = [command(availability, off ? String(localized: "Models from \(title) will be available to agents again.") : String(localized: "\(title) will stop serving agents. Magpie may move affected agents to another provider."), "/api/provider/" + (off ? "on" : "off"), ["id": .string(id)], caution: !off)]
         if !off {

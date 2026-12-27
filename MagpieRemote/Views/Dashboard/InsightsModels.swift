@@ -143,6 +143,7 @@ struct QuotaWindow: Identifiable, Sendable {
 }
 struct QuotaCard: Identifiable, Sendable {
     let id: String
+    let icon: String?
     let name: String, account: String?, balance: String?
     let readAt: Date?, cached: Bool, deferred: Bool, readFailed: Bool
     let windows: [QuotaWindow]
@@ -157,6 +158,7 @@ struct QuotaCard: Identifiable, Sendable {
         checkinAt = InsightFormat.date(raw["checkin"]["at"].stringValue)
         checkinOutcome = raw["checkin"]["outcome"].stringValue.map(Self.checkin)
         id = (raw["pin"].stringValue ?? "") + ":" + String(index)
+        icon = raw["icon"].stringValue
         name = raw["name"].stringValue ?? raw["provider"].stringValue ?? String(localized: "Provider")
         account = raw["user"].stringValue
         balance = raw["balance"].stringValue

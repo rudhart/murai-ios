@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import XCTest
 @testable import MagpieRemote
 
@@ -23,6 +24,19 @@ private final class TestConsole: URLProtocol {
             let hasSession = request.value(forHTTPHeaderField: "Cookie")?.contains("magpie_web_80=test-only") == true
             body = hasSession ? #"{"name":"Test console","rows":[1,true,null]}"# : "{}"
             if !hasSession { status = 401 }
+        case ("GET", "/icons/cloud.svg"), ("GET", "/api/icons/upload.svg"):
+            if request.value(forHTTPHeaderField: "Cookie") != "magpie_web_80=test-only" { status = 401 }
+            if request.value(forHTTPHeaderField: "Accept") != "image/*" { status = 406 }
+            headers["Content-Type"] = "image/svg+xml; charset=utf-8"
+            body = #"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3"/></svg>"#
+        case ("GET", "/icons/login.svg"):
+            headers["Content-Type"] = "text/html"
+        case ("GET", "/api/icons/large.png"):
+            headers["Content-Type"] = "image/png"
+            body = String(repeating: "x", count: 1024 * 1024 + 1)
+        case ("GET", "/api/icons/declared.png"):
+            headers["Content-Type"] = "image/png"
+            headers["Content-Length"] = "1048577"
         case ("POST", "/api/canned-failure"):
             status = 503
         case ("POST", "/api/json-error"):
@@ -139,6 +153,51 @@ final class MagpieContractTests: XCTestCase {
             XCTAssertEqual(error, .invalidRoute)
         }
         await client.disconnect()
+    }
+
+    func testImageReadsUseSessionAndRestrictRoutesAndReplies() async throws {
+        let client = try api()
+        for path in ["/icons/cloud.svg", "/api/icons/upload.svg"] {
+            let image = try await client.image(path)
+            XCTAssertEqual(image.mime, "image/svg+xml")
+            XCTAssertTrue(image.data.starts(with: "<svg".utf8))
+        }
+        let rejected: [(String, MagpieAPIError)] = [
+            ("/api/state", .invalidRoute), ("/_magpie/sign-in", .invalidRoute),
+            ("/icons/../state", .invalidRoute), ("/api/icons/a/b", .invalidRoute),
+            ("/api/icons-other/x", .invalidRoute), ("/icons/login.svg", .unexpectedReply),
+            ("/api/icons/large.png", .tooLarge), ("/api/icons/declared.png", .tooLarge)
+        ]
+        for (path, expected) in rejected {
+            do {
+                _ = try await client.image(path)
+                XCTFail("Unexpected image response for \(path)")
+            } catch let error as MagpieAPIError { XCTAssertEqual(error, expected, path) }
+        }
+        do {
+            _ = try await client.get("/icons/cloud.svg")
+            XCTFail("JSON reads must stay under /api/")
+        } catch let error as MagpieAPIError { XCTAssertEqual(error, .invalidRoute) }
+        await client.disconnect()
+    }
+
+    func testLogoSharingIsScopedToOneConnection() async throws {
+        let client = try api()
+        async let first = client.providerLogo("cloud")
+        async let second = client.providerLogo("cloud")
+        let (a, b) = await (first, second)
+        let logo = try XCTUnwrap(a)
+        XCTAssertTrue(logo === b)
+        let cached = await client.providerLogo("cloud")
+        XCTAssertTrue(logo === cached)
+        await client.disconnect()
+        let closed = await client.providerLogo("cloud")
+        XCTAssertNil(closed)
+        let other = try api()
+        let fresh = await other.providerLogo("cloud")
+        XCTAssertNotNil(fresh)
+        XCTAssertFalse(logo === fresh)
+        await other.disconnect()
     }
 
     func testContentTypeAndServerErrors() async throws {
