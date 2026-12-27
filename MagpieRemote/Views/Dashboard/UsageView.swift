@@ -3,7 +3,9 @@ import SwiftUI
 struct LedgerEntry: Identifiable {
     let id: Int
     let provider: String, model: String, agent: String?
-    let date: Date?, status: Int?, elapsed: Int?, tokensIn: Int?, tokensOut: Int?, cost: Double?
+    let date: Date?, status: Int?, upstreamStatus: Int?, elapsed: Int?, tokensIn: Int?, tokensOut: Int?, cost: Double?
+    let errorText: String?, tries: Int?, handedOn: Bool, kind: String?, source: String?
+
     init(index: Int, raw: MagpieJSON) {
         id = index
         provider = raw["providerName"].stringValue ?? raw["provider"].stringValue ?? "Unlabelled provider"
@@ -12,9 +14,89 @@ struct LedgerEntry: Identifiable {
         if let t = raw["t"].doubleValue, t > 0 { date = Date(timeIntervalSince1970: t > 10_000_000_000 ? t / 1000 : t) }
         else if let t = raw["t"].stringValue { date = InsightFormat.date(t) }
         else { date = nil }
-        status = raw["status"].intValue; elapsed = raw["ms"].intValue
+        status = raw["status"].intValue
+        upstreamStatus = raw["upstream_status"].intValue.flatMap { $0 > 0 ? $0 : nil }
+        elapsed = raw["ms"].intValue
         tokensIn = raw["in"].intValue; tokensOut = raw["out"].intValue
         cost = raw["priced"].boolValue == false ? nil : raw["cost"].doubleValue
+        let err = raw["err"].stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
+        errorText = err.flatMap { $0.isEmpty ? nil : $0 }
+        tries = raw["tries"].intValue.flatMap { $0 > 0 ? $0 : nil }
+        handedOn = raw["handed_on"].boolValue == true
+        let rawKind = raw["kind"].stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
+        kind = rawKind.flatMap { $0.isEmpty ? nil : $0 }
+        let rawSource = raw["source"].stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
+        source = rawSource.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    var isMagpieCheck: Bool {
+        source == "probe" || kind == "model_list" || kind == "provider_test"
+    }
+
+    var checkDescription: String? {
+        switch kind {
+        case "model_list": return "Model list check"
+        case "provider_test": return "Provider test"
+        default: return source == "probe" ? "Magpie probe" : nil
+        }
+    }
+
+    var isFailed: Bool {
+        if status == 0 { return true }
+        if let status, status >= 400 { return true }
+        if let upstreamStatus, upstreamStatus >= 400 { return true }
+        if errorText != nil { return true }
+        if handedOn { return true }
+        return false
+    }
+
+    /// Plain-text explanation for failed, retried, and Magpie check rows.
+    /// Returns nil for an ordinary successful or non-HTTP row (never a bare "HTTP 200").
+    var explanation: String? {
+        if !isFailed {
+            if let tries, tries > 1 {
+                return tries == 2 ? "Answered after a retry" : "Answered after \(tries) attempts"
+            }
+            return nil
+        }
+        var parts: [String] = []
+        if let checkHeadline {
+            parts.append(checkHeadline)
+        }
+        if status == 0 {
+            parts.append("Never connected (no HTTP reply)")
+        } else if let status, status > 0 {
+            if let upstreamStatus, upstreamStatus != status {
+                parts.append("HTTP \(status) (upstream \(upstreamStatus))")
+            } else {
+                parts.append("HTTP \(status)")
+            }
+        } else if let upstreamStatus {
+            parts.append("Upstream HTTP \(upstreamStatus)")
+        }
+        if handedOn {
+            parts.append("handed to next provider")
+        }
+        if let tries, tries > 1 {
+            parts.append("\(tries) attempts")
+        }
+        let headline = parts.isEmpty ? "Request failed" : parts.joined(separator: " · ")
+        if let errorText {
+            return "\(headline): \(errorText)"
+        }
+        return headline
+    }
+
+    var listExplanation: String? {
+        explanation.map { $0.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).joined(separator: " ") }
+    }
+
+    private var checkHeadline: String? {
+        switch kind {
+        case "model_list": return "Magpie’s check of the provider’s model list"
+        case "provider_test": return "Magpie’s provider check"
+        default: return source == "probe" ? "Magpie’s own check" : nil
+        }
     }
 }
 
@@ -99,13 +181,20 @@ struct UsageView: View {
                         Section {
                             ForEach(page.entries) { entry in
                                 NavigationLink { LedgerDetail(entry: entry) } label: {
-                                    VStack(alignment: .leading, spacing: 6) {
+                                    VStack(alignment: .leading, spacing: 5) {
                                         Text(entry.model).font(.body.weight(.medium)).lineLimit(2)
                                         Text(entry.provider).font(.subheadline).foregroundStyle(.secondary)
-                                        HStack {
-                                            if let status = entry.status, status > 0 { Text("HTTP \(String(status))") }
-                                            if let date = entry.date { Text(date.formatted(date: .abbreviated, time: .shortened)) }
-                                        }.font(.caption).foregroundStyle(.secondary)
+                                        if let summary = entry.listExplanation {
+                                            Text(verbatim: summary)
+                                                .font(.caption)
+                                                .foregroundStyle(entry.isFailed ? Color.primary : Color.secondary)
+                                                .lineLimit(2)
+                                                .fixedSize(horizontal: false, vertical: true)
+                                        }
+                                        if let date = entry.date {
+                                            Text(date.formatted(date: .abbreviated, time: .shortened))
+                                                .font(.caption).foregroundStyle(.secondary)
+                                        }
                                     }.padding(.vertical, 3)
                                 }
                             }
@@ -162,13 +251,29 @@ private struct LedgerDetail: View {
                 if let agent = entry.agent { LabeledContent("Agent", value: agent) }
                 if let date = entry.date { LabeledContent("Time", value: date.formatted(date: .abbreviated, time: .standard)) }
             }
+            Section("Outcome") {
+                if let explanation = entry.explanation {
+                    Text(verbatim: explanation)
+                        .font(.subheadline)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                LabeledContent("Attempts", value: entry.tries.map { $0.formatted() } ?? "—")
+                LabeledContent("Handed on", value: entry.handedOn ? "Yes" : "No")
+                LabeledContent("Magpie check", value: entry.checkDescription ?? "No")
+            }
             Section("Measurement") {
-                LabeledContent("HTTP status", value: entry.status.flatMap { $0 > 0 ? String($0) : nil } ?? "—")
+                LabeledContent("HTTP status", value: entry.status == 0 ? "No HTTP reply" : (entry.status.map(String.init) ?? "—"))
+                if let upstream = entry.upstreamStatus {
+                    LabeledContent("Upstream HTTP status", value: String(upstream))
+                }
                 LabeledContent("Latency", value: entry.elapsed.map { "\($0.formatted()) ms" } ?? "—")
                 LabeledContent("Input tokens", value: entry.tokensIn?.formatted() ?? "—")
                 LabeledContent("Output tokens", value: entry.tokensOut?.formatted() ?? "—")
                 LabeledContent("Estimated cost", value: InsightFormat.cost(entry.cost))
             }
-        }.navigationTitle("Request").navigationBarTitleDisplayMode(.inline)
+        }
+        .navigationTitle("Request").navigationBarTitleDisplayMode(.inline)
+        .privacySensitive()
     }
 }

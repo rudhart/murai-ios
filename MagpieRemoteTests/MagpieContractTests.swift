@@ -25,6 +25,22 @@ private final class TestConsole: URLProtocol {
             if !hasSession { status = 401 }
         case ("POST", "/api/canned-failure"):
             status = 503
+        case ("POST", "/api/json-error"):
+            status = 400
+            body = #"{"error":"  Duplicate   name\n\tfor group  "}"#
+        case ("POST", "/api/long-error"):
+            status = 422
+            body = #"{"error":""# + String(repeating: "a", count: 350) + #""}"#
+        case ("POST", "/api/nonstring-error"):
+            status = 400
+            body = #"{"error":42}"#
+        case ("POST", "/api/html-error"):
+            status = 502
+            headers["Content-Type"] = "text/html"
+            body = #"{"error":"should be ignored"}"#
+        case ("POST", "/api/unauthorized-json"):
+            status = 401
+            body = #"{"error":"expired session"}"#
         case ("GET", "/api/usage/quotas"):
             headers["X-Magpie-Reading"] = "1"
             body = "[]"
@@ -206,6 +222,84 @@ final class MagpieContractTests: XCTestCase {
         reordered.merge(into: &sessions)
         XCTAssertEqual(sessions.map(\.sessionID), ["c", "a"])
         XCTAssertThrowsError(try SessionListPage(.object(["sessions": .array([.null])]), limit: 2))
+    }
+
+    func testNon2xxJSONErrorExtractionSanitizationAnd401Behavior() async throws {
+        let client = try api()
+        do {
+            _ = try await client.post("/api/json-error")
+            XCTFail("Expected HTTP 400 error")
+        } catch let error as MagpieAPIError {
+            XCTAssertEqual(error, .http(400, detail: "Duplicate name for group"))
+            XCTAssertEqual(error.serverError, "Duplicate name for group")
+            XCTAssertEqual(error.errorDescription, "Magpie returned HTTP 400.")
+        }
+        do {
+            _ = try await client.post("/api/long-error")
+            XCTFail("Expected HTTP 422 error")
+        } catch let error as MagpieAPIError {
+            XCTAssertEqual(error.serverError, String(repeating: "a", count: 300))
+        }
+        do {
+            _ = try await client.post("/api/nonstring-error")
+            XCTFail("Expected HTTP 400 error")
+        } catch let error as MagpieAPIError {
+            XCTAssertEqual(error, .http(400))
+            XCTAssertNil(error.serverError)
+        }
+        do {
+            _ = try await client.post("/api/html-error")
+            XCTFail("Expected HTTP 502 error")
+        } catch let error as MagpieAPIError {
+            XCTAssertEqual(error, .http(502))
+            XCTAssertNil(error.serverError)
+        }
+        do {
+            _ = try await client.post("/api/unauthorized-json")
+            XCTFail("Expected signIn error for 401")
+        } catch let error as MagpieAPIError {
+            XCTAssertEqual(error, .signIn)
+        }
+        await client.disconnect()
+    }
+
+    func testLedgerEntryExplanationsForRetriesProbesAndFailures() throws {
+        func entry(_ json: String) throws -> LedgerEntry {
+            let raw = try JSONDecoder().decode(MagpieJSON.self, from: Data(json.utf8))
+            return LedgerEntry(index: 0, raw: raw)
+        }
+
+        let ok = try entry(#"{"model":"m","provider":"p","status":200,"tries":1}"#)
+        XCTAssertFalse(ok.isFailed)
+        XCTAssertNil(ok.explanation)
+
+        let retried = try entry(#"{"model":"m","provider":"p","status":200,"tries":2}"#)
+        XCTAssertFalse(retried.isFailed)
+        XCTAssertEqual(retried.explanation, "Answered after a retry")
+
+        let probe401 = try entry(#"{"model":"m","provider":"p","status":401,"kind":"model_list","source":"probe"}"#)
+        XCTAssertTrue(probe401.isFailed)
+        XCTAssertTrue(probe401.isMagpieCheck)
+        XCTAssertEqual(probe401.checkDescription, "Model list check")
+        XCTAssertEqual(probe401.explanation, "Magpie’s check of the provider’s model list · HTTP 401")
+
+        let probe405 = try entry(#"{"model":"m","provider":"p","status":405,"kind":"model_list"}"#)
+        XCTAssertTrue(probe405.isFailed)
+        XCTAssertTrue(probe405.isMagpieCheck)
+        XCTAssertEqual(probe405.explanation, "Magpie’s check of the provider’s model list · HTTP 405")
+
+        let noReply = try entry(#"{"model":"m","provider":"p","status":0,"err":"dial tcp: i/o timeout"}"#)
+        XCTAssertTrue(noReply.isFailed)
+        XCTAssertEqual(noReply.explanation, "Never connected (no HTTP reply): dial tcp: i/o timeout")
+
+        let handedOn = try entry(#"{"model":"m","provider":"p","status":502,"handed_on":true}"#)
+        XCTAssertTrue(handedOn.isFailed)
+        XCTAssertTrue(handedOn.handedOn)
+        XCTAssertEqual(handedOn.explanation, "HTTP 502 · handed to next provider")
+
+        let upstream = try entry(#"{"model":"m","provider":"p","status":503,"upstream_status":429,"handed_on":true,"tries":2,"err":"rate limit\nretry later"}"#)
+        XCTAssertEqual(upstream.explanation, "HTTP 503 (upstream 429) · handed to next provider · 2 attempts: rate limit\nretry later")
+        XCTAssertEqual(upstream.listExplanation, "HTTP 503 (upstream 429) · handed to next provider · 2 attempts: rate limit retry later")
     }
 
 }

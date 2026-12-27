@@ -142,6 +142,9 @@ struct DashboardView: View {
 
 struct PoolQuotaView: View {
     @EnvironmentObject private var connection: ConnectionStore
+    @EnvironmentObject private var privacy: MRAppPrivacy
+    @AppStorage("remote.deviceLock") private var lockPreference = false
+    @AppStorage(MRAccounts.hideKey) private var hideAccounts = false
     @State private var snapshot: QuotaSnapshot?
     @State private var origin: ObjectIdentifier?
     @State private var problem: String?
@@ -151,6 +154,7 @@ struct PoolQuotaView: View {
     @State private var ticket = UUID()
     private var hostID: ObjectIdentifier? { connection.api.map { ObjectIdentifier($0) } }
     private var current: QuotaSnapshot? { origin == hostID ? snapshot : nil }
+    private var locked: Bool { privacy.locked || (lockPreference && !privacy.enabled) }
 
     var body: some View {
         List {
@@ -177,7 +181,8 @@ struct PoolQuotaView: View {
                         LabeledContent("Next reported reset") {
                             VStack(alignment: .trailing, spacing: 3) {
                                 Text(reset.date.formatted(date: .abbreviated, time: .shortened))
-                                Text("\(reset.provider) · \(reset.window)").font(.caption).foregroundStyle(.secondary)
+                                Text("\(MRAccounts.text(reset.provider, hidden: hideAccounts)) · \(MRAccounts.text(reset.window, hidden: hideAccounts))")
+                                    .font(.caption).foregroundStyle(.secondary)
                             }
                         }.font(.subheadline)
                     }
@@ -195,8 +200,12 @@ struct PoolQuotaView: View {
                     }
                     ForEach(current.cards) { card in
                         Section {
-                            if let account = card.account, !account.isEmpty { LabeledContent("Account", value: account).font(.footnote) }
-                            if let balance = card.balance, !balance.isEmpty { LabeledContent("Balance", value: balance) }
+                            if let account = card.account, !account.isEmpty {
+                                LabeledContent("Account", value: MRAccounts.label(account, hidden: hideAccounts)).font(.footnote)
+                            }
+                            if let balance = card.balance, !balance.isEmpty {
+                                LabeledContent("Balance", value: MRAccounts.text(balance, hidden: hideAccounts))
+                            }
                             if let date = card.readAt {
                                 Text("Provider read \(date.formatted(date: .abbreviated, time: .shortened))").font(.caption).foregroundStyle(.secondary)
                             } else { Text("Provider reading time not reported").font(.caption).foregroundStyle(.secondary) }
@@ -206,7 +215,7 @@ struct PoolQuotaView: View {
                             }
                             if card.windows.isEmpty { Text("No quota window reported").foregroundStyle(.secondary) }
                             ForEach(card.windows) { window in windowRow(window) }
-                        } header: { Text(card.name) }
+                        } header: { Text(MRAccounts.text(card.name, hidden: hideAccounts)) }
                     }
                 }
             }
@@ -214,18 +223,21 @@ struct PoolQuotaView: View {
         .navigationTitle("Provider quotas").navigationBarTitleDisplayMode(.inline)
         .task(id: hostID) { await load(mode: .open) }
         .refreshable { await load(mode: .refresh) }
+        .onChange(of: locked) { _, isLocked in
+            if isLocked { ticket = UUID(); loading = false }
+        }
         .onDisappear { ticket = UUID(); loading = false }
         .privacySensitive()
     }
 
     private func windowRow(_ window: QuotaWindow) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(window.name).font(.headline)
+            Text(MRAccounts.text(window.name, hidden: hideAccounts)).font(.headline)
             switch window.reading {
             case .percentage(let percent):
                 ProgressView(value: min(100, max(0, percent)), total: 100)
                 Text("\(percent.formatted(.number.precision(.fractionLength(0...1))))% used").foregroundStyle(.secondary)
-            case .text(let display): Text(display).font(.subheadline)
+            case .text(let display): Text(MRAccounts.text(display, hidden: hideAccounts)).font(.subheadline)
             case .unlimited: Text("Unlimited").font(.subheadline)
             case .unmeasured: Text("Usage not measured").font(.caption).foregroundStyle(.secondary)
             }
@@ -236,7 +248,7 @@ struct PoolQuotaView: View {
     }
 
     @MainActor private func load(mode: QuotaReadMode) async {
-        guard let api = connection.api else { return }
+        guard !locked, let api = connection.api else { return }
         let host = ObjectIdentifier(api)
         if origin != host {
             origin = host; snapshot = nil; problem = nil; lastRead = nil; pending = false; loading = false
@@ -246,18 +258,18 @@ struct PoolQuotaView: View {
         defer { if ticket == id { loading = false } }
         do {
             // At most one explicit vendor request, then three bounded checks.
-            // Stop on cancellation, newer ticket or host change.
+            // Stop on cancellation, lock, newer ticket or host change.
             for i in 0...3 {
-                guard !Task.isCancelled, ticket == id, connection.api === api else { return }
+                guard !Task.isCancelled, !locked, ticket == id, connection.api === api else { return }
                 let response = try await api.getWithMetadata("/api/usage/quotas", query: (i == 0 ? mode : .followUp).query)
                 let result = try QuotaSnapshot(response.value)
-                guard !Task.isCancelled, ticket == id, connection.api === api else { return }
+                guard !Task.isCancelled, !locked, ticket == id, connection.api === api else { return }
                 snapshot = result; lastRead = Date(); pending = response.quotaReading
                 if !response.quotaReading || i == 3 { break }
                 try await Task.sleep(for: .seconds(2))
             }
         } catch {
-            guard !Task.isCancelled, ticket == id, connection.api === api else { return }
+            guard !Task.isCancelled, !locked, ticket == id, connection.api === api else { return }
             problem = InsightFormat.problem(error)
         }
     }

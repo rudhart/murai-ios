@@ -50,6 +50,21 @@ struct ManageLine: Identifiable, Sendable {
     var detail = ""
     var symbol: String? = nil
     var operation: ManageCommand? = nil
+    var isAccount = false
+
+    func displayTitle(hideAccounts: Bool) -> String {
+        isAccount ? MRAccounts.label(title, hidden: hideAccounts)
+                  : MRAccounts.text(title, hidden: hideAccounts)
+    }
+
+    func displayDetail(hideAccounts: Bool) -> String {
+        MRAccounts.text(detail, hidden: hideAccounts)
+    }
+
+    func matchesSearch(_ query: String, hideAccounts: Bool) -> Bool {
+        displayTitle(hideAccounts: hideAccounts).localizedCaseInsensitiveContains(query) ||
+        displayDetail(hideAccounts: hideAccounts).localizedCaseInsensitiveContains(query)
+    }
 }
 struct ManageBlock: Identifiable, Sendable {
     var id: String { title }
@@ -63,9 +78,80 @@ struct ManageEntry: Identifiable, Sendable {
     var status: String? = nil
     var commands: [ManageCommand] = []
     var blocks: [ManageBlock] = []
+
+    func displayTitle(hideAccounts: Bool) -> String {
+        MRAccounts.text(title, hidden: hideAccounts)
+    }
+
+    func displaySubtitle(hideAccounts: Bool) -> String {
+        MRAccounts.text(subtitle, hidden: hideAccounts)
+    }
+
+    func matchesSearch(_ query: String, hideAccounts: Bool) -> Bool {
+        displayTitle(hideAccounts: hideAccounts).localizedCaseInsensitiveContains(query) ||
+        displaySubtitle(hideAccounts: hideAccounts).localizedCaseInsensitiveContains(query)
+    }
 }
 enum ManageCatalog {
-    enum Failure: Error { case invalid }
+    enum Failure: Error { case invalid, server(String?) }
+
+    static func mutationFailureMessage(for error: Error) -> String {
+        let serverText: String?
+        if case let Failure.server(detail) = error {
+            serverText = detail
+        } else if let apiError = error as? MagpieAPIError {
+            serverText = apiError.serverError
+        } else {
+            serverText = nil
+        }
+        if let detail = MagpieAPIError.sanitizedServerError(serverText) {
+            return "\(detail)\n\nRefresh the server state before trying again."
+        }
+        return "Magpie did not confirm the change. Refresh the server state before trying again."
+    }
+
+    static func pluginName(from spec: String) -> String? {
+        var text = spec.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+        if let cut = text.firstIndex(where: { $0 == "?" || $0 == "#" }) {
+            text = String(text[..<cut])
+        }
+        if let schemeEnd = text.range(of: "://") {
+            let afterScheme = text[schemeEnd.upperBound...]
+            guard let slash = afterScheme.firstIndex(of: "/") else { return nil }
+            text = String(afterScheme[slash...])
+        } else if let colon = text.firstIndex(of: ":") {
+            let prefix = text[..<colon]
+            if !prefix.contains("/") && !prefix.contains("\\") {
+                let rest = String(text[text.index(after: colon)...])
+                if ["github", "gitlab", "bitbucket"].contains(prefix.lowercased()), !rest.contains("/") {
+                    return nil
+                }
+                text = rest
+            }
+        }
+        text = text.replacingOccurrences(of: "\\", with: "/")
+        let parts = text.split(separator: "/", omittingEmptySubsequences: true)
+        guard var last = parts.last.map(String.init) else { return nil }
+        if let at = last.lastIndex(of: "@"), at > last.startIndex {
+            last = String(last[..<at])
+        }
+        if last.lowercased().hasSuffix(".git") {
+            last = String(last.dropLast(4))
+        }
+        last = last.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !last.isEmpty, last != ".", last != "..", !last.hasPrefix("@") else { return nil }
+        return last
+    }
+
+    private static func safeMaskedKey(_ raw: String) -> String? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+              trimmed.contains("…") || trimmed.contains("...") || trimmed.contains("*") || trimmed.contains("•") else {
+            return nil
+        }
+        return trimmed
+    }
     private static func val(_ j: MagpieJSON, _ key: String) -> String { j[key].stringValue ?? "" }
     private static func label(_ j: MagpieJSON, _ keys: [String], _ fallback: String) -> String {
         keys.lazy.map { val(j,$0) }.first { !$0.isEmpty } ?? fallback
@@ -127,13 +213,14 @@ enum ManageCatalog {
             let who = val(p["accountNames"],user)
             let caption = who.isEmpty ? user : who
             let action: ManageCommand? = agent.isEmpty ? nil : command(on ? "Pause account" : "Resume account", "Change availability for \(caption) on \(title). This can change which account receives the next request.", "/api/login/" + (on ? "off" : "on"), ["agent":.string(agent),"user":.string(user)], caution: on)
-            return .init(id: user, title: caption, detail: [active ? "Current" : (on ? "Enabled" : "Paused"),val(login,"plan")].filter { !$0.isEmpty }.joined(separator:" · "), symbol: "person.crop.circle", operation: action)
+            return .init(id: user, title: caption, detail: [active ? "Current" : (on ? "Enabled" : "Paused"),val(login,"plan")].filter { !$0.isEmpty }.joined(separator:" · "), symbol: "person.crop.circle", operation: action, isAccount: true)
         }
         if !members.isEmpty { e.blocks.append(block("Signed-in accounts",members)) }
         let keys = rows(p,"keyList").enumerated().compactMap { index, k -> ManageLine? in
             let ref = val(k,"id")
             guard !ref.isEmpty else { return nil }
-            let name = label(k,["name"],"Key \(index + 1)")
+            let explicitName = val(k,"name").trimmingCharacters(in: .whitespacesAndNewlines)
+            let name = !explicitName.isEmpty ? explicitName : (safeMaskedKey(val(k,"masked")) ?? "Key \(index + 1)")
             let enabled = k["on"].boolValue ?? (k["active"].boolValue ?? false)
             let action = command(enabled ? "Pause key" : "Resume key", "Change availability for \(name) on \(title). Pausing its last key can move agents to another provider.", "/api/keys/" + (enabled ? "off" : "on"), ["ID": .string(id), "Ref": .string(ref)], caution: enabled)
             return .init(id: ref, title: name, detail: [enabled ? "Enabled" : "Paused", val(k,"plan")].filter { !$0.isEmpty }.joined(separator: " · "), symbol:"key", operation:action)
@@ -198,8 +285,11 @@ enum ManageCatalog {
         return e
     }
     private static func plugin(_ p: MagpieJSON, _ id: String) -> ManageEntry {
-        // A spec may be a local path or a git origin. Do not display it.
-        let title = label(p,["ownName","name","packageName"],"Installed extension")
+        // Never display directories, hosts, or owners from a plugin spec.
+        let explicit = ["ownName","name","packageName","package"]
+            .lazy.map { val(p,$0).trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty }
+        let title = explicit ?? pluginName(from: id) ?? "Installed extension"
         let off = p["off"].boolValue ?? false
         let flagged = p["risk"].boolValue == true || p["malware"].objectValue != nil
         var e = ManageEntry(id:id, title:title, subtitle: label(p,["version"],"Version unreported"), status: off ? "Off" : "Enabled")

@@ -7,6 +7,7 @@ final class ConnectionStore: ObservableObject {
     @Published private(set) var serverURL: URL?
     @Published private(set) var isConnecting = false
     @Published private(set) var isRestoring = true
+    @Published private(set) var isReconnecting = false
     @Published private(set) var isDeleting = false
     @Published private(set) var pendingDeletion: Set<UUID> = []
     @Published private(set) var message: String?
@@ -17,17 +18,33 @@ final class ConnectionStore: ObservableObject {
     private let vault: any MagpieProfileStoring
     private let defaults: UserDefaults
     private let makeAPI: (URL, String) -> MagpieAPI
+    private let reconnectDelay: (Int) -> Duration
     private static let pendingKey = "remote.pendingCredentialDeletion"
 
     // UUID-only deletion markers survive a relaunch independently of Keychain.
     // No server identifier derived from its URL, hostname, or secret is stored.
     init(vault: any MagpieProfileStoring = MagpieProfileVault(),
          defaults: UserDefaults = .standard,
-         makeAPI: @escaping (URL, String) -> MagpieAPI = { MagpieAPI(baseURL: $0, webKey: $1) }) {
+         makeAPI: @escaping (URL, String) -> MagpieAPI = { MagpieAPI(baseURL: $0, webKey: $1) },
+         reconnectDelay: @escaping (Int) -> Duration = { ConnectionStore.defaultReconnectDelay(for: $0) }) {
         self.vault = vault
         self.defaults = defaults
         self.makeAPI = makeAPI
+        self.reconnectDelay = reconnectDelay
         pendingDeletion = Set((defaults.stringArray(forKey: Self.pendingKey) ?? []).compactMap { UUID(uuidString: $0) })
+    }
+
+    nonisolated static func defaultReconnectDelay(for attempt: Int) -> Duration {
+        let shift = max(0, min(attempt, 4))
+        return .seconds(min(30, 2 << shift))
+    }
+
+    nonisolated static func isRetryableStartupError(_ error: Error) -> Bool {
+        guard let apiError = error as? MagpieAPIError else { return false }
+        switch apiError {
+        case .offline, .timeout, .network: return true
+        default: return false
+        }
     }
 
     struct MutationTarget: Equatable {
@@ -66,8 +83,15 @@ final class ConnectionStore: ObservableObject {
     private var attemptedRestore = false
     private var attempt = UUID()
     private var candidate: MagpieAPI?
+    private var isForegroundActive = true
+    private var reconnectTargetID: UUID?
+    private var reconnectTask: Task<Void, Never>?
+    private var reconnectCandidate: MagpieAPI?
+    private var reconnectGeneration = UUID()
+    private var reconnectAttempt = 0
 
     private enum AddressError: Error { case invalid, insecure, missingIdentity }
+    private enum ReconnectOutcome { case connected, retry, stopped }
 
     private func addressURL(_ address: String, allowLocalHTTP: Bool) throws -> URL {
         let input = address.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -102,6 +126,171 @@ final class ConnectionStore: ObservableObject {
             .map { SavedMagpieServer(id: $0.id, address: $0.address) }
     }
 
+    func setForegroundAvailability(active: Bool) {
+        guard active != isForegroundActive else { return }
+        isForegroundActive = active
+        if !active {
+            if let stale = detachReconnectLoop() {
+                Task { await stale.disconnect() }
+            }
+        } else if reconnectTargetID != nil, api == nil, !isConnecting, !isDeleting, pendingDeletion.isEmpty {
+            startReconnectLoop(immediate: true)
+        }
+    }
+
+    func stopReconnecting() {
+        if let stale = clearReconnectState() {
+            Task { await stale.disconnect() }
+        }
+    }
+
+    private func detachReconnectLoop() -> MagpieAPI? {
+        reconnectGeneration = UUID()
+        reconnectTask?.cancel()
+        reconnectTask = nil
+        let stale = reconnectCandidate
+        reconnectCandidate = nil
+        return stale
+    }
+
+    private func clearReconnectState() -> MagpieAPI? {
+        reconnectTargetID = nil
+        reconnectAttempt = 0
+        isReconnecting = false
+        return detachReconnectLoop()
+    }
+
+    private func beginReconnecting(targetID: UUID) {
+        reconnectTargetID = targetID
+        reconnectAttempt = 0
+        isReconnecting = true
+        if isForegroundActive {
+            startReconnectLoop(immediate: false)
+        }
+    }
+
+    private func startReconnectLoop(immediate: Bool) {
+        guard isForegroundActive, reconnectTargetID != nil, api == nil,
+              !isConnecting, !isDeleting, pendingDeletion.isEmpty else { return }
+        if let stale = detachReconnectLoop() {
+            Task { await stale.disconnect() }
+        }
+        let gen = UUID()
+        reconnectGeneration = gen
+        isReconnecting = true
+        reconnectTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer {
+                if self.reconnectGeneration == gen {
+                    self.reconnectTask = nil
+                }
+            }
+            var waitFirst = !immediate
+            while !Task.isCancelled, self.reconnectGeneration == gen,
+                  self.isForegroundActive, let targetID = self.reconnectTargetID,
+                  self.api == nil, !self.isConnecting, !self.isDeleting, self.pendingDeletion.isEmpty {
+                if waitFirst {
+                    let delay = self.reconnectDelay(self.reconnectAttempt)
+                    self.reconnectAttempt += 1
+                    do {
+                        try await Task.sleep(for: delay)
+                    } catch {
+                        return
+                    }
+                }
+                waitFirst = true
+                guard !Task.isCancelled, self.reconnectGeneration == gen,
+                      self.isForegroundActive, self.reconnectTargetID == targetID,
+                      self.api == nil, !self.isConnecting, !self.isDeleting, self.pendingDeletion.isEmpty else {
+                    return
+                }
+                let outcome = await self.performReconnectAttempt(id: targetID, generation: gen)
+                switch outcome {
+                case .connected, .stopped:
+                    return
+                case .retry:
+                    continue
+                }
+            }
+        }
+    }
+
+    private func performReconnectAttempt(id: UUID, generation: UUID) async -> ReconnectOutcome {
+        do {
+            let contents = try vault.read()
+            show(contents)
+            guard pendingDeletion.isEmpty, !isDeleting, !isConnecting, api == nil,
+                  reconnectGeneration == generation, reconnectTargetID == id else { return .stopped }
+            guard let entry = contents.entries.first(where: { $0.id == id }) else {
+                stopReconnecting()
+                return .stopped
+            }
+            let url = try addressURL(entry.address, allowLocalHTTP: entry.allowLoopbackHTTP)
+            guard Self.mayConnect(to: url, webKey: entry.webKey, trustExternalAuth: entry.trustExternalAuth == true) else {
+                throw AddressError.missingIdentity
+            }
+            let client = makeAPI(url, entry.webKey)
+            reconnectCandidate = client
+            do {
+                try await client.signIn()
+                try Task.checkCancellation()
+                let state = try await client.get("/api/state")
+                guard Self.isMagpieState(state) else { throw MagpieAPIError.unexpectedReply }
+                try Task.checkCancellation()
+            } catch {
+                if reconnectCandidate === client { reconnectCandidate = nil }
+                await client.disconnect()
+                throw error
+            }
+            guard !Task.isCancelled, reconnectGeneration == generation, reconnectTargetID == id,
+                  isForegroundActive, !isConnecting, !isDeleting, pendingDeletion.isEmpty, api == nil else {
+                if reconnectCandidate === client { reconnectCandidate = nil }
+                await client.disconnect()
+                return .stopped
+            }
+            var latest = try vault.read()
+            guard latest.entries.contains(where: { $0.id == id }) else {
+                if reconnectCandidate === client { reconnectCandidate = nil }
+                await client.disconnect()
+                stopReconnecting()
+                return .stopped
+            }
+            let absolute = url.absoluteString
+            let updated = MagpieProfileVault.Entry(
+                id: id, address: absolute, webKey: entry.webKey,
+                allowLoopbackHTTP: entry.allowLoopbackHTTP,
+                trustExternalAuth: (entry.trustExternalAuth == true) && entry.webKey.isEmpty
+            )
+            latest.entries.removeAll { $0.id == id }
+            latest.entries.insert(updated, at: 0)
+            latest.selected = id
+            try vault.save(latest)
+            reconnectCandidate = nil
+            reconnectTargetID = nil
+            reconnectAttempt = 0
+            isReconnecting = false
+            reconnectTask = nil
+            api = client
+            serverURL = url
+            selectedID = id
+            suggestedAddress = absolute
+            message = nil
+            show(latest)
+            return .connected
+        } catch {
+            guard !Task.isCancelled, reconnectGeneration == generation, reconnectTargetID == id else {
+                return .stopped
+            }
+            message = Self.displayError(error)
+            if Self.isRetryableStartupError(error) {
+                return .retry
+            } else {
+                stopReconnecting()
+                return .stopped
+            }
+        }
+    }
+
     func restore() async {
         guard !attemptedRestore else { return }
         attemptedRestore = true
@@ -115,25 +304,42 @@ final class ConnectionStore: ObservableObject {
             }
             guard let entry = contents.entries.first(where: { $0.id == contents.selected }) else { return }
             suggestedAddress = entry.address
-            _ = await connect(address: entry.address, webKey: entry.webKey, allowLocalHTTP: entry.allowLoopbackHTTP, trustExternalAuth: entry.trustExternalAuth == true)
+            let result = await attemptConnect(address: entry.address, webKey: entry.webKey,
+                                              allowLocalHTTP: entry.allowLoopbackHTTP,
+                                              trustExternalAuth: entry.trustExternalAuth == true)
+            if !result.connected, let error = result.error, Self.isRetryableStartupError(error),
+               api == nil, !isDeleting, pendingDeletion.isEmpty {
+                beginReconnecting(targetID: entry.id)
+            }
         } catch { message = Self.displayError(error) }
     }
 
     @discardableResult
     func useSaved(_ id: UUID) async -> Bool {
+        stopReconnecting()
         do {
             guard !isDeleting, !isConnecting, pendingDeletion.isEmpty else { return false }
             guard let entry = try vault.read().entries.first(where: { $0.id == id }) else {
                 message = "This server is no longer saved."; return false
             }
-            return await connect(address: entry.address, webKey: entry.webKey, allowLocalHTTP: entry.allowLoopbackHTTP, trustExternalAuth: entry.trustExternalAuth == true)
+            return await attemptConnect(address: entry.address, webKey: entry.webKey,
+                                        allowLocalHTTP: entry.allowLoopbackHTTP,
+                                        trustExternalAuth: entry.trustExternalAuth == true).connected
         } catch { message = Self.displayError(error); return false }
     }
 
     @discardableResult
     func connect(address: String, webKey: String, allowLocalHTTP: Bool = false,
                  trustExternalAuth: Bool = false) async -> Bool {
-        guard !isConnecting, !isDeleting, pendingDeletion.isEmpty else { return false }
+        stopReconnecting()
+        return await attemptConnect(address: address, webKey: webKey,
+                                    allowLocalHTTP: allowLocalHTTP,
+                                    trustExternalAuth: trustExternalAuth).connected
+    }
+
+    private func attemptConnect(address: String, webKey: String, allowLocalHTTP: Bool,
+                                trustExternalAuth: Bool) async -> (connected: Bool, error: Error?) {
+        guard !isConnecting, !isDeleting, pendingDeletion.isEmpty else { return (false, nil) }
         let id = UUID()
         attempt = id
         isConnecting = true
@@ -153,7 +359,7 @@ final class ConnectionStore: ObservableObject {
             let state = try await client.get("/api/state")
             guard Self.isMagpieState(state) else { throw MagpieAPIError.unexpectedReply }
             try Task.checkCancellation()
-            guard attempt == id, !isDeleting, pendingDeletion.isEmpty else { return false }
+            guard attempt == id, !isDeleting, pendingDeletion.isEmpty else { return (false, nil) }
             var contents = try vault.read()
             let absolute = url.absoluteString
             let profileID = contents.entries.first(where: { $0.address == absolute })?.id ?? UUID()
@@ -173,16 +379,18 @@ final class ConnectionStore: ObservableObject {
             candidate = nil
             isConnecting = false
             if let previous { await previous.disconnect() }
-            return attempt == id && api === client
+            return (attempt == id && api === client, nil)
         } catch {
-            guard attempt == id else { return false }
+            guard attempt == id else { return (false, nil) }
             message = Self.displayError(error)
             if let candidate { await candidate.disconnect() }
-            return false
+            return (false, error)
         }
     }
 
     func cancelPending() async {
+        let staleReconnect = clearReconnectState()
+        if let staleReconnect { await staleReconnect.disconnect() }
         guard isConnecting, !isDeleting else { return }
         let cancelled = candidate
         attempt = UUID()
@@ -217,12 +425,17 @@ final class ConnectionStore: ObservableObject {
     }
 
     func forget(_ id: UUID) async {
-        guard !isConnecting, !isDeleting else { return }
+        let staleReconnect = clearReconnectState()
+        guard !isConnecting, !isDeleting else {
+            if let staleReconnect { await staleReconnect.disconnect() }
+            return
+        }
         isDeleting = true
         defer { isDeleting = false }
         recordPending(pendingDeletion.union([id]))
         let previous = selectedID == id ? detachActive() : nil
         savedServers.removeAll { $0.id == id }
+        if let staleReconnect { await staleReconnect.disconnect() }
         if let previous { await previous.disconnect() }
         removeCredentials([id])
     }
@@ -235,7 +448,11 @@ final class ConnectionStore: ObservableObject {
     }
 
     func disconnect() async {
-        guard !isDeleting else { return }
+        let staleReconnect = clearReconnectState()
+        guard !isDeleting else {
+            if let staleReconnect { await staleReconnect.disconnect() }
+            return
+        }
         isDeleting = true
         defer { isDeleting = false }
         let id = selectedID
@@ -252,6 +469,7 @@ final class ConnectionStore: ObservableObject {
         // transport cannot undo mutations already committed on the server.
         if let previous { await previous.disconnect() }
         if let cancelled { await cancelled.disconnect() }
+        if let staleReconnect { await staleReconnect.disconnect() }
         if let id { removeCredentials([id]) }
     }
 
@@ -266,7 +484,10 @@ final class ConnectionStore: ObservableObject {
             }
         }
         if error is MagpieProfileVault.VaultError { return "Keychain is unavailable. Unlock this device and try again." }
-        if let e = error as? MagpieAPIError, let description = e.errorDescription { return description }
+        if let e = error as? MagpieAPIError {
+            if case let .http(code, _) = e { return "Magpie returned HTTP \(code)." }
+            if let description = e.errorDescription { return description }
+        }
         if error is CancellationError { return "Connection cancelled." }
         if let urlError = error as? URLError {
             switch urlError.code {
