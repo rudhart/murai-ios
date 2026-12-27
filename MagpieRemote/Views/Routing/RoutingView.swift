@@ -50,7 +50,7 @@ private final class RoutingStore: ObservableObject {
         } catch {
             guard !Task.isCancelled, ticket == traceTicket else { return }
             failedReads = min(3,failedReads+1)
-            if let e = error as? MagpieAPIError, e == .http(404) || e == .http(405) {
+            if case .http(let code, _)? = error as? MagpieAPIError, code == 404 || code == 405 {
                 snapshot = nil; feed = .unsupported
             } else {
                 // There is nothing to mark stale until a readable trace has

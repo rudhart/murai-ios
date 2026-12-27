@@ -92,9 +92,9 @@ final class ScreenshotTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName:domain))
         defer { defaults.removePersistentDomain(forName:domain) }
         defaults.set(hidden,forKey:MRAccounts.hideKey)
-        let connection = ConnectionStore(vault:ScreenshotVault(),defaults:defaults) {
+        let connection = ConnectionStore(vault:ScreenshotVault(),defaults:defaults,makeAPI:{
             MagpieAPI(baseURL:$0,webKey:$1,protocolClasses:[ScreenshotConsole.self])
-        }
+        })
         await connection.restore()
         let address = fallback ? "https://fallback.example.com" : "https://example.com"
         let connected = await connection.connect(address:address,webKey:"",trustExternalAuth:true)
@@ -104,6 +104,8 @@ final class ScreenshotTests: XCTestCase {
         let api = try XCTUnwrap(connection.api)
         let content = try await view(api)
         let root = content.environmentObject(connection).environmentObject(MRAppPrivacy())
+            // A hand-made window has no SwiftUI scene; without this nothing polls.
+            .environment(\.scenePhase,.active)
             .defaultAppStorage(defaults).dynamicTypeSize(size).tint(MRTheme.accent)
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .first { $0.activationState == .foregroundActive })

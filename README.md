@@ -19,7 +19,7 @@ For a phone or tablet, use a reachable **HTTPS** URL with a certificate trusted 
 | Screen | What you can do |
 | --- | --- |
 | Overview | Review gateway-only request, error, token and estimated cost totals, reported connection/reading status and incomplete-data warnings; open provider quotas and the matching ledger. |
-| Routing | Visualize actual retained gateway decisions with live attempt branches, attempted/pinned outcomes, ranked candidates, decision-time quota, partial/stale indicators, and a separate configured-groups view. |
+| Routing | In Indonesian: the path from client through Magpie to the account that answered, with duration, tokens and cost, failed attempts in order, unused candidates folded into one row, a compact history with details on tap, stale/partial indicators, and a separate configured-groups view. |
 | Usage | Page through the request ledger, choose gateway-only or all sources, filter to failures, and open individual records with plain-text failure reasons, retry counts, hand-off state, and Magpie check indicators. Missing metrics stay missing, and partial/stale readings are labeled. |
 | Sessions | Search loaded titles/agents, load older sessions in bounded increments, and explicitly open paged user/assistant transcripts. Tool traces are not displayed. |
 | Manage | Inspect providers, accounts, masked or named API keys, models, routing groups, host agents, installed plugins (short names without host paths or origins), and discovery settings. Available actions depend on the selected item and the server. |

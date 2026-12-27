@@ -57,6 +57,9 @@ private final class ManageStore: ObservableObject {
     @Published private(set) var problem: String?
     @Published var notice: Notice?
     private var ticket = UUID()
+    // The screen outlives the lock, so its rows may predate the change. A
+    // problem disables every action until the next successful load.
+    private static let lockedMidChange = "The app locked while a change was being sent. Pull to refresh to see the result."
     let area: ManageArea
     let api: MagpieAPI
     init(_ area: ManageArea, api: MagpieAPI) { self.area = area; self.api = api }
@@ -95,13 +98,12 @@ private final class ManageStore: ObservableObject {
             }
         } catch {
             guard active.api === api else { return }
-            if !privacy.locked {
-                notice = .init(title:"Change not confirmed", text: ManageCatalog.mutationFailureMessage(for: error))
-                await load()
-            }
+            guard !privacy.locked else { problem = Self.lockedMidChange; return }
+            notice = .init(title:"Change not confirmed", text: ManageCatalog.mutationFailureMessage(for: error))
+            await load()
             return
         }
-        guard !privacy.locked else { return }
+        guard !privacy.locked else { problem = Self.lockedMidChange; return }
         await load()
         guard active.api === api, !privacy.locked else { return }
         if problem != nil {

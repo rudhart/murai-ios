@@ -122,6 +122,7 @@ struct LedgerPage {
 }
 
 struct UsageView: View {
+    @AppStorage(MRAccounts.hideKey) private var hideAccounts = false
     private struct Context: Hashable {
         let period: InsightPeriod, scope: InsightScope, errors: Bool
     }
@@ -185,7 +186,7 @@ struct UsageView: View {
                                         Text(entry.model).font(.body.weight(.medium)).lineLimit(2)
                                         Text(entry.provider).font(.subheadline).foregroundStyle(.secondary)
                                         if let summary = entry.listExplanation {
-                                            Text(verbatim: summary)
+                                            Text(verbatim: MRAccounts.text(summary, hidden: hideAccounts))
                                                 .font(.caption)
                                                 .foregroundStyle(entry.isFailed ? Color.primary : Color.secondary)
                                                 .lineLimit(2)
@@ -242,6 +243,7 @@ struct UsageView: View {
 }
 
 private struct LedgerDetail: View {
+    @AppStorage(MRAccounts.hideKey) private var hideAccounts = false
     let entry: LedgerEntry
     var body: some View {
         List {
@@ -253,7 +255,7 @@ private struct LedgerDetail: View {
             }
             Section("Outcome") {
                 if let explanation = entry.explanation {
-                    Text(verbatim: explanation)
+                    Text(verbatim: MRAccounts.text(explanation, hidden: hideAccounts))
                         .font(.subheadline)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
