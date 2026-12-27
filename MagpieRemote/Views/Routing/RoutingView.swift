@@ -160,6 +160,9 @@ struct RoutingView: View {
     @ViewBuilder private var liveFeed: some View {
         let snapshot = store.snapshot
         let featured = snapshot?.featured
+        if let routes = snapshot?.routes, !routes.isEmpty {
+            RoutingFlowCard(flow:RoutingFlow(routes),fresh:fresh)
+        }
         RoutingCard(route:featured,feed:feed,omitted:snapshot?.omittedRoutes ?? 0,lastRead:store.lastTrace)
             .id(featured?.id)
         if let totals = snapshot?.totals {
@@ -209,7 +212,7 @@ struct RoutingView: View {
     }
 }
 
-private enum RoutingColors {
+enum RoutingColors {
     // Distinct from the mint app accent: the blue highway identifies observed
     // attempts across both light and dark mode.
     static let wire = Color(uiColor:UIColor { traits in
@@ -218,7 +221,7 @@ private enum RoutingColors {
             : UIColor(red:0.114,green:0.341,blue:0.718,alpha:1)
     })
 }
-private extension View {
+extension View {
     func routingSurface() -> some View {
         background(MRTheme.surface,in:RoundedRectangle(cornerRadius:20,style:.continuous))
             .overlay { RoundedRectangle(cornerRadius:20,style:.continuous).strokeBorder(MRTheme.hairline,lineWidth:1).allowsHitTesting(false) }

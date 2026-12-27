@@ -114,7 +114,7 @@ private final class ScreenshotConsole: URLProtocol {
 final class ScreenshotTests: XCTestCase {
     @MainActor private func capture<Content: View>(
         _ name: String, waitingFor path: String? = nil, dark: Bool = false, hidden: Bool = false,
-        fallback: Bool = false, size: DynamicTypeSize = .large,
+        fallback: Bool = false, size: DynamicTypeSize = .large, frames: Int = 1,
         view: @MainActor (MagpieAPI) async throws -> Content
     ) async throws {
         let domain = "screenshots.\(UUID())"
@@ -155,23 +155,27 @@ final class ScreenshotTests: XCTestCase {
         window.makeKeyAndVisible()
         if let loaded { await fulfillment(of:[loaded],timeout:6) }
         // Give SwiftUI time to apply the decoded response and lay out lazy rows.
-        try await Task.sleep(for:.milliseconds(400))
+        // The routing threads take 1.1 s to draw in.
+        try await Task.sleep(for:.milliseconds(1500))
         window.layoutIfNeeded()
         XCTAssertEqual(window.bounds.size,frame.size)
-        let png = UIGraphicsImageRenderer(size:frame.size).pngData { _ in
-            XCTAssertTrue(window.drawHierarchy(in:window.bounds,afterScreenUpdates:true))
+        for index in 1...frames {
+            let png = UIGraphicsImageRenderer(size:frame.size).pngData { _ in
+                XCTAssertTrue(window.drawHierarchy(in:window.bounds,afterScreenUpdates:true))
+            }
+            XCTAssertGreaterThan(png.count,10_000)
+            let attachment = XCTAttachment(data:png,uniformTypeIdentifier:"public.png")
+            attachment.name = name + (index == 1 ? "" : "-\(index)") + ".png"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            if index < frames { try await Task.sleep(for:.milliseconds(60)) }
         }
-        XCTAssertGreaterThan(png.count,10_000)
-        let attachment = XCTAttachment(data:png,uniformTypeIdentifier:"public.png")
-        attachment.name = name + ".png"
-        attachment.lifetime = .keepAlways
-        add(attachment)
         await connection.disconnect()
     }
 
     @MainActor private func routing(_ name: String, dark: Bool = false, hidden: Bool = false,
-                                    fallback: Bool = false, size: DynamicTypeSize = .large) async throws {
-        try await capture(name,waitingFor:"/api/gateway/trace",dark:dark,hidden:hidden,fallback:fallback,size:size) { api in
+                                    fallback: Bool = false, size: DynamicTypeSize = .large, frames: Int = 1) async throws {
+        try await capture(name,waitingFor:"/api/gateway/trace",dark:dark,hidden:hidden,fallback:fallback,size:size,frames:frames) { api in
             let snapshot = try await RoutingSnapshot.load(api)
             let hero = try XCTUnwrap(snapshot.featured)
             XCTAssertEqual(hero.phase,fallback ? .active : .finished)
@@ -185,6 +189,8 @@ final class ScreenshotTests: XCTestCase {
     @MainActor func testRoutingDark() async throws { try await routing("Routing-dark",dark:true) }
     @MainActor func testRoutingLight() async throws { try await routing("Routing-light") }
     @MainActor func testRoutingFallback() async throws { try await routing("Routing-fallback",fallback:true) }
+    /// Consecutive frames, to look at the motion itself.
+    @MainActor func testRoutingMotion() async throws { try await routing("Routing-motion",dark:true,fallback:true,frames:12) }
     @MainActor func testRoutingHidden() async throws { try await routing("Routing-hidden",hidden:true,fallback:true) }
     @MainActor func testRoutingAccessibility() async throws { try await routing("Routing-accessibility",size:.accessibility2) }
 

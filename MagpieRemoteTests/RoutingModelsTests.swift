@@ -187,6 +187,22 @@ final class RoutingModelsTests: XCTestCase {
         XCTAssertFalse(String(describing:snapshot).contains("private"))
     }
 
+    func testFlowCountsClientsAndLastProvidersAndFoldsTheRest() throws {
+        func route(_ id: Int, _ client: String, _ provider: String, done: Bool = true) -> String {
+            #"{"id":\#(id),"done":\#(done),"agent":"\#(client)","order":[{"id":"x","name":"Gagal","model":"m"},{"id":"y","name":"\#(provider)","model":"m"}],"tries":[{"id":"x","done":true,"status":429},{"id":"y","done":\#(done)}]}"#
+        }
+        let rows = [route(1,"A","P"),route(2,"A","P"),route(3,"B","Q"),route(4,"C","P"),route(5,"D","P"),route(6,"E","Q",done:false),
+                    #"{"id":7,"done":false,"agent":"A"}"#]
+        let flow = RoutingFlow(try trace(#"{"mine":true,"routes":["# + rows.joined(separator:",") + "]}").routes)
+        XCTAssertEqual(flow.clients.map(\.name),["A","B","C","2 lainnya"])
+        XCTAssertEqual(flow.clients.map(\.count),[3,1,1,2])
+        XCTAssertEqual(flow.clients.map(\.live),[true,false,false,true])
+        // The failed first try is not where the request ended up.
+        XCTAssertEqual(flow.providers.map(\.name),["P","Q"])
+        XCTAssertEqual(flow.providers.map(\.count),[4,2])
+        XCTAssertEqual(flow.providers.map(\.live),[false,true])
+        XCTAssertEqual(flow.total,7); XCTAssertEqual(flow.active,2)
+    }
     func testStrategyNamesAndReadinessForRouting() {
         XCTAssertEqual(["order","smart","manual","asSent"].map(routingStrategy),
                        ["Berurutan","Otomatis","Manual","asSent"])
