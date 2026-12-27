@@ -842,6 +842,7 @@
       }
     },
     "Canceled" : {
+      "extractionState" : "manual",
       "localizations" : {
         "id" : {
           "stringUnit" : {
@@ -1022,6 +1023,7 @@
       }
     },
     "Choosing a route" : {
+      "extractionState" : "manual",
       "localizations" : {
         "id" : {
           "stringUnit" : {
@@ -1922,6 +1924,7 @@
       }
     },
     "Finished" : {
+      "extractionState" : "manual",
       "localizations" : {
         "id" : {
           "stringUnit" : {
@@ -2232,6 +2235,7 @@
       }
     },
     "In progress" : {
+      "extractionState" : "manual",
       "localizations" : {
         "id" : {
           "stringUnit" : {
@@ -3272,6 +3276,7 @@
       }
     },
     "Not ready" : {
+      "extractionState" : "manual",
       "localizations" : {
         "id" : {
           "stringUnit" : {
@@ -3302,6 +3307,7 @@
       }
     },
     "Not tried yet" : {
+      "extractionState" : "manual",
       "localizations" : {
         "id" : {
           "stringUnit" : {
@@ -3312,6 +3318,7 @@
       }
     },
     "Not used" : {
+      "extractionState" : "manual",
       "localizations" : {
         "id" : {
           "stringUnit" : {
@@ -3922,6 +3929,7 @@
       }
     },
     "Recorded" : {
+      "extractionState" : "manual",
       "localizations" : {
         "id" : {
           "stringUnit" : {
@@ -4182,6 +4190,7 @@
       }
     },
     "Resting" : {
+      "extractionState" : "manual",
       "localizations" : {
         "id" : {
           "stringUnit" : {
@@ -4671,12 +4680,12 @@
         }
       }
     },
-    "Set the display name for %lld on %@. Agent model lists will use this name." : {
+    "Set the display name for %@ on %@. Agent model lists will use this name." : {
       "localizations" : {
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atur nama tampilan %lld di %@. Daftar model agent akan memakai nama ini."
+            "value" : "Atur nama tampilan %@ di %@. Daftar model agent akan memakai nama ini."
           }
         }
       }
@@ -5442,6 +5451,7 @@
       }
     },
     "Trying now" : {
+      "extractionState" : "manual",
       "localizations" : {
         "id" : {
           "stringUnit" : {
@@ -5522,6 +5532,7 @@
       }
     },
     "Unknown" : {
+      "extractionState" : "manual",
       "localizations" : {
         "id" : {
           "stringUnit" : {
