@@ -38,4 +38,8 @@ These endpoints match Magpie v0.1.6530:
 - `POST /api/groups/history` `{id}`: read-only POST returning `{versions: [{v, at, kind, from?, group}]}`, oldest first (possibly empty). `id` **must be at the top level** of the request body (not nested under `"group"`).
 - `POST /api/groups/restore` `{id, version}`: restores an earlier group version by saving it as a new version so the restore itself can be undone.
 
+## Provider logos (build 12)
+
+`GET /api/providers` and `GET /api/usage/quotas` name each provider's logo in `icon`. `file:<name>` is read from `/api/icons/<name>`, any other name from `/icons/<name>.svg` or `.png`; both need the session cookie. The client accepts only image types up to 1 MB and draws SVG in an off-screen web view with page scripts and network access blocked. A provider without a usable logo gets a plain cube.
+
 The API contract above is verified from upstream source and pinned v0.1.6530 contract notes; compatibility with an older server or an intervening sign-in gateway should be checked against that server. No real credentials are bundled or required for the fixture-based tests.
