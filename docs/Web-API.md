@@ -1,0 +1,27 @@
+# Magpie Web compatibility
+
+This is a native **remote controller** for a Magpie Web server. It does not start the Go gateway on iOS or move provider credentials off that server.
+
+## Protocol reference
+
+- Server: [yetone/magpie, abbe69d](https://github.com/yetone/magpie/tree/abbe69d7ee5dcd922328745d8811a90b88544da0), MIT. The in-process web API can change between versions.
+- Product reference: [zxfccmm4/magpie-remote, eb35e42](https://github.com/zxfccmm4/magpie-remote/tree/eb35e4251a42e2aabc9b08a3d2941bbd82b62958). The Swift networking code and interface here were independently written.
+- Authentication: [web.go](https://github.com/yetone/magpie/blob/abbe69d7ee5dcd922328745d8811a90b88544da0/internal/gui/web.go). Use the **Web Key**, not an OpenAI-compatible gateway token. The client submits the key in a form body to `POST /_magpie/sign-in` and reads the server's `magpie_web_<port>` cookie from the 303 response **without following the redirect**. An empty key is not proof of anonymous access. Remote HTTPS with an empty key requires explicit independent-access-control opt-in; local loopback development can be keyless only when explicitly allowed. The subsequent state response must identify the Magpie-shaped contract (catalog, settings and agents), not an arbitrary JSON object. This validation does not replace TLS or prove server authorization.
+- Core protocol: [GUI state](https://github.com/yetone/magpie/blob/abbe69d7ee5dcd922328745d8811a90b88544da0/internal/gui/api.go), [provider](https://github.com/yetone/magpie/blob/abbe69d7ee5dcd922328745d8811a90b88544da0/internal/gui/providers.go), [routing group](https://github.com/yetone/magpie/blob/abbe69d7ee5dcd922328745d8811a90b88544da0/internal/gui/groups.go), [usage](https://github.com/yetone/magpie/blob/abbe69d7ee5dcd922328745d8811a90b88544da0/internal/gui/usage.go), [session](https://github.com/yetone/magpie/blob/abbe69d7ee5dcd922328745d8811a90b88544da0/internal/gui/sessions.go), and [plugin](https://github.com/yetone/magpie/blob/abbe69d7ee5dcd922328745d8811a90b88544da0/internal/gui/plugins.go) handlers.
+
+## Transport contract
+
+Credentials are never placed in request URLs. Cookies stay in memory in a single connection. The client refuses redirects on both sign-in and data requests, closes the local client and clears its in-memory credentials on disconnect, disables shared caches, and uses the system trust store. A cleartext connection is accepted only for the exact loopback hosts `localhost`, `127.0.0.1`, and `::1`; on a physical iPhone loopback addresses the phone itself. Use your own HTTPS endpoint when reaching a Mac/PC or VPN host.
+
+The client accepts successful JSON or 204 and treats an HTML reverse-proxy login page as an error. Arbitrary server response bodies and server-returned URLs are not shown in error messages. No custom certificates, client certificates, proxy login flows, session-cookie import, or browser impersonation are implemented. Timeout, network/offline and trust failures are mapped to safe error categories without exposing raw server text.
+
+JSON responses have a 16 MiB per-request cap. Connection requests time out after 20 seconds of inactivity or 45 seconds total. Request a small session limit and paginate the request ledger. A timed-out mutation is **not automatically replayed**: refresh first, because the server may have committed it. In particular, plugin work can continue on the server after the mobile connection is gone.
+
+## Read freshness and coverage
+
+- Overview summary and the default request ledger use `via=through` for gateway-only data (the pinned Magpie usage constant). Usage can explicitly select all sources. Time range carries over when opening that ledger from Overview. An `unread` indicator becomes a generic incomplete-data warning, never a host filesystem path. Missing usage values remain unknown; the most recent successful data is retained and labeled on error for the matching host and filter.
+- For `GET /api/usage/quotas`, entering the screen uses `open=1`, pull-to-refresh uses `asked=1`, and deliberately selecting **Refresh all allowances** uses `asked=1&all=1`. A retry read or follow-up has no refresh flags. The only additional response header exposed to quota code is the allowlisted `X-Magpie-Reading` flag. If the server reports `1`, the client performs at most three further reads with two-second delays, never repeats the vendor refresh flags, and reports pending or cached/deferred/failed measurements where supplied. Provider timestamps are separate from the console's last successful read.
+- Session listing uses the server's limit-only API, progressively requesting a larger bounded prefix (60 per selection, up to 600 displayed). Stable IDs are merged for retained rows; it does not invent a server cursor. The app labels read failures and searches only loaded sessions.
+- Routing's no-query `GET /api/gateway/trace` reads the recent retained trace, while `GET /api/groups` reads configuration separately. Malformed traces are unavailable, readable subsets are partial with counts of known responses, and stale traces do not drive live animation. See [QA](QA.md) for exact polling and state checks.
+
+The API contract above is verified from upstream source, not from a running private Magpie instance. Compatibility with an older server or an intervening sign-in gateway should be checked against that server. No real credentials are bundled or required for the fixture-based tests.

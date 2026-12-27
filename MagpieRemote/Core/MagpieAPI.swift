@@ -1,0 +1,326 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+/// A small JSON value for Magpie's independently versioned web API.
+/// Missing keys and out-of-range indexes deliberately resolve to JSON null.
+enum MagpieJSON: Codable, Equatable, Sendable {
+    case object([String: MagpieJSON]), array([MagpieJSON]), string(String), number(Double), bool(Bool), null
+
+    init(from decoder: Decoder) throws {
+        let value = try decoder.singleValueContainer()
+        if value.decodeNil() { self = .null }
+        else if let v = try? value.decode(Bool.self) { self = .bool(v) }
+        else if let v = try? value.decode(Double.self) { self = .number(v) }
+        else if let v = try? value.decode(String.self) { self = .string(v) }
+        else if let v = try? value.decode([MagpieJSON].self) { self = .array(v) }
+        else { self = .object(try value.decode([String: MagpieJSON].self)) }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var out = encoder.singleValueContainer()
+        switch self {
+        case let .object(v): try out.encode(v)
+        case let .array(v): try out.encode(v)
+        case let .string(v): try out.encode(v)
+        case let .number(v): try out.encode(v)
+        case let .bool(v): try out.encode(v)
+        case .null: try out.encodeNil()
+        }
+    }
+
+    subscript(_ key: String) -> Self { objectValue?[key] ?? .null }
+    subscript(_ index: Int) -> Self {
+        guard let list = arrayValue, list.indices.contains(index) else { return .null }
+        return list[index]
+    }
+    var objectValue: [String: Self]? { if case let .object(v) = self { return v }; return nil }
+    var arrayValue: [Self]? { if case let .array(v) = self { return v }; return nil }
+    var stringValue: String? { if case let .string(v) = self { return v }; return nil }
+    var doubleValue: Double? { if case let .number(v) = self { return v }; return nil }
+    var intValue: Int? { doubleValue.flatMap { Int(exactly: $0) } }
+    var boolValue: Bool? { if case let .bool(v) = self { return v }; return nil }
+}
+
+enum MagpieAPIError: Error, LocalizedError, Equatable {
+    case unsafeAddress, invalidRoute, disconnected, signIn, notJSON, unexpectedReply, tooLarge, network, offline, timeout, tls, http(Int)
+
+    var errorDescription: String? {
+        switch self {
+        case .unsafeAddress: return "Use an HTTPS Magpie web address, or HTTP on the loopback interface."
+        case .invalidRoute: return "This Magpie endpoint is not valid."
+        case .disconnected: return "This connection was closed."
+        case .signIn: return "Magpie did not accept this Web Key. Use the key for Magpie Web, not a gateway API key."
+        case .notJSON: return "Expected Magpie JSON. Check the web address, Web Key, and any reverse-proxy sign-in."
+        case .unexpectedReply: return "The server did not return a valid Magpie response."
+        case .tooLarge: return "The server response exceeded the mobile limit. Try a smaller range."
+        case .network: return "Cannot reach Magpie securely. Check the address, certificate, and network."
+        case .offline: return "Server unreachable. Check the address, network or VPN, then retry."
+        case .timeout: return "The server took too long to respond. Refresh before repeating a change."
+        case .tls: return "Secure connection failed. Use a certificate trusted by this device."
+        case let .http(code): return "Magpie returned HTTP \(code)."
+        }
+    }
+
+    // Do not propagate request URLs or certificate details from Foundation.
+    static func transportError(_ error: Error) -> MagpieAPIError {
+        guard let url = error as? URLError else { return .network }
+        switch url.code {
+        case .notConnectedToInternet, .cannotFindHost, .cannotConnectToHost,
+             .networkConnectionLost, .dnsLookupFailed, .internationalRoamingOff, .dataNotAllowed:
+            return .offline
+        case .timedOut: return .timeout
+        case .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasUnknownRoot,
+             .serverCertificateHasBadDate, .serverCertificateNotYetValid,
+             .clientCertificateRejected, .clientCertificateRequired:
+            return .tls
+        default: return .network
+        }
+    }
+}
+
+/// Only the response metadata needed by views. Never expose Set-Cookie or an
+/// arbitrary header dictionary to the state layer.
+struct MagpieRead: Sendable {
+    let value: MagpieJSON
+    let quotaReading: Bool
+}
+
+// URLSession normally buffers an entire JSON response. This delegate cancels
+// oversized transfers before retaining their bodies and never follows redirects.
+private final class MagpieHTTP: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    private struct Flight {
+        var data = Data()
+        var failure: Error?
+        let continuation: CheckedContinuation<(Data, HTTPURLResponse), Error>
+    }
+    private final class Ticket: @unchecked Sendable {
+        let lock = NSLock()
+        var cancelled = false
+        var task: URLSessionTask?
+        func start(_ newTask: URLSessionTask) {
+            lock.lock(); task = newTask; let shouldCancel = cancelled; lock.unlock()
+            newTask.resume()
+            if shouldCancel { newTask.cancel() }
+        }
+        func cancel() {
+            lock.lock(); cancelled = true; let current = task; lock.unlock()
+            current?.cancel()
+        }
+    }
+
+    private let limit = 16 * 1024 * 1024
+    private let lock = NSLock()
+    private var flights: [Int: Flight] = [:]
+    private var session: URLSession!
+
+    init(protocolClasses: [AnyClass]?) {
+        super.init()
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.httpCookieStorage = nil
+        configuration.urlCredentialStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.timeoutIntervalForRequest = 20
+        configuration.timeoutIntervalForResource = 45
+        configuration.httpMaximumConnectionsPerHost = 4
+        if let protocolClasses { configuration.protocolClasses = protocolClasses }
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 1
+        queue.qualityOfService = .userInitiated
+        session = URLSession(configuration: configuration, delegate: self, delegateQueue: queue)
+    }
+
+    func invalidate() { session.invalidateAndCancel() }
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let ticket = Ticket()
+        return try await withTaskCancellationHandler(operation: {
+            try Task.checkCancellation()
+            return try await withCheckedThrowingContinuation { continuation in
+                let task = session.dataTask(with: request)
+                lock.lock()
+                flights[task.taskIdentifier] = Flight(continuation: continuation)
+                lock.unlock()
+                ticket.start(task)
+            }
+        }, onCancel: { ticket.cancel() })
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+
+    func urlSession(_ session: URLSession, dataTask task: URLSessionDataTask, didReceive response: URLResponse,
+                    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+        if response.expectedContentLength > Int64(limit) {
+            lock.lock(); flights[task.taskIdentifier]?.failure = MagpieAPIError.tooLarge; lock.unlock()
+            completionHandler(.cancel)
+        } else { completionHandler(.allow) }
+    }
+
+    func urlSession(_ session: URLSession, dataTask task: URLSessionDataTask, didReceive data: Data) {
+        lock.lock()
+        let id = task.taskIdentifier
+        guard let count = flights[id]?.data.count else { lock.unlock(); return }
+        if data.count > limit - count {
+            flights[id]?.failure = MagpieAPIError.tooLarge
+            lock.unlock()
+            task.cancel()
+        } else {
+            flights[id]?.data.append(data)
+            lock.unlock()
+        }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        lock.lock(); let flight = flights.removeValue(forKey: task.taskIdentifier); lock.unlock()
+        guard let flight else { return }
+        if let failure = flight.failure { flight.continuation.resume(throwing: failure) }
+        else if let error = error as? URLError, error.code == .cancelled { flight.continuation.resume(throwing: CancellationError()) }
+        else if let error { flight.continuation.resume(throwing: MagpieAPIError.transportError(error)) }
+        else if let reply = task.response as? HTTPURLResponse { flight.continuation.resume(returning: (flight.data, reply)) }
+        else { flight.continuation.resume(throwing: MagpieAPIError.unexpectedReply) }
+    }
+}
+
+/// The client talks only to the user-selected Magpie Web installation.
+/// It never contacts AI providers and deliberately exposes no cookie or key accessor.
+actor MagpieAPI {
+    private let baseURL: URL
+    private var webKey: String
+    private let http: MagpieHTTP
+    private var cookie: String?
+    private var closed = false
+    private var signingIn: Task<String?, Error>?
+
+    init(baseURL: URL, webKey: String, protocolClasses: [AnyClass]? = nil) {
+        self.baseURL = baseURL
+        self.webKey = webKey
+        self.http = MagpieHTTP(protocolClasses: protocolClasses)
+    }
+
+    deinit { http.invalidate() }
+
+    /// Strictly permit cleartext only when the device is connecting to itself.
+    static func isPermittedBase(_ url: URL) -> Bool {
+        guard let c = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let host = c.host?.lowercased(), !host.isEmpty, c.user == nil, c.password == nil,
+              c.query == nil, c.fragment == nil else { return false }
+        if c.scheme?.lowercased() == "https" { return true }
+        return c.scheme?.lowercased() == "http" && ["localhost", "127.0.0.1", "::1", "[::1]"].contains(host)
+    }
+
+    private func url(_ route: String, query: [URLQueryItem] = []) throws -> URL {
+        guard !closed else { throw MagpieAPIError.disconnected }
+        guard Self.isPermittedBase(baseURL),
+              var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false) else { throw MagpieAPIError.unsafeAddress }
+        let path = route.hasPrefix("/") ? String(route.dropFirst()) : route
+        guard !path.isEmpty,
+              path.split(separator: "/", omittingEmptySubsequences: false).allSatisfy({ segment in
+                  !segment.isEmpty && segment != "." && segment != ".." &&
+                  segment.utf8.allSatisfy { (65...90).contains($0) || (97...122).contains($0) || (48...57).contains($0) || [45, 95, 46].contains($0) }
+              }) else { throw MagpieAPIError.invalidRoute }
+        let prefix = components.percentEncodedPath
+        components.percentEncodedPath = (prefix.hasSuffix("/") ? prefix : prefix + "/") + path
+        components.queryItems = query.isEmpty ? nil : query
+        guard let address = components.url else { throw MagpieAPIError.invalidRoute }
+        return address
+    }
+
+    private func request(_ address: URL, method: String) -> URLRequest {
+        var r = URLRequest(url: address)
+        r.httpMethod = method
+        r.httpShouldHandleCookies = false
+        r.setValue("application/json", forHTTPHeaderField: "Accept")
+        r.setValue("no-store", forHTTPHeaderField: "Cache-Control")
+        return r
+    }
+
+    func signIn() async throws {
+        let address = try url("_magpie/sign-in")
+        guard !webKey.isEmpty, cookie == nil else { return }
+        let task: Task<String?, Error>
+        if let current = signingIn { task = current }
+        else {
+            var r = request(address, method: "POST")
+            r.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+            let safe = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
+            guard let escaped = webKey.addingPercentEncoding(withAllowedCharacters: safe) else { throw MagpieAPIError.signIn }
+            r.httpBody = Data(("key=" + escaped + "&back=%2F").utf8)
+            let transport = http
+            task = Task {
+                let (_, reply) = try await transport.send(r)
+                guard reply.statusCode == 303,
+                      let header = reply.value(forHTTPHeaderField: "Set-Cookie") else { throw MagpieAPIError.signIn }
+                let issued = HTTPCookie.cookies(withResponseHeaderFields: ["Set-Cookie": header], for: address)
+                guard let issuedCookie = issued.first(where: { $0.name.hasPrefix("magpie_web_") && !$0.value.isEmpty }),
+                      let field = HTTPCookie.requestHeaderFields(with: [issuedCookie])["Cookie"],
+                      !field.contains("\r"), !field.contains("\n") else { throw MagpieAPIError.signIn }
+                return field
+            }
+            signingIn = task
+        }
+        defer { signingIn = nil }
+        let fresh = try await task.value
+        guard !closed else { throw MagpieAPIError.disconnected }
+        cookie = fresh
+    }
+
+    func get(_ path: String, query: [URLQueryItem] = []) async throws -> MagpieJSON {
+        let response = try await getWithMetadata(path, query: query)
+        return response.value
+    }
+
+    func getWithMetadata(_ path: String, query: [URLQueryItem] = []) async throws -> MagpieRead {
+        try await perform(path, query: query, method: "GET", body: nil)
+    }
+
+    /// Mutations are sent at most once. A timeout is not proof the server did
+    /// nothing; callers should reload state, not retry a mutation automatically.
+    func post(_ path: String, body: MagpieJSON = .object([:])) async throws -> MagpieJSON {
+        let response = try await perform(path, query: [], method: "POST", body: body)
+        return response.value
+    }
+
+    private func perform(_ path: String, query: [URLQueryItem], method: String, body: MagpieJSON?) async throws -> MagpieRead {
+        let address = try url(path, query: query)
+        let cleanPath = path.hasPrefix("/") ? String(path.dropFirst()) : path
+        guard cleanPath.hasPrefix("api/") else { throw MagpieAPIError.invalidRoute }
+        try Task.checkCancellation()
+        try await signIn()
+        try Task.checkCancellation()
+        guard !closed else { throw MagpieAPIError.disconnected }
+        var r = request(address, method: method)
+        if let cookie { r.setValue(cookie, forHTTPHeaderField: "Cookie") }
+        if let body {
+            r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            r.httpBody = try JSONEncoder().encode(body)
+        }
+        let (data, response) = try await http.send(r)
+        guard !closed else { throw MagpieAPIError.disconnected }
+        try Task.checkCancellation()
+        guard (200..<300).contains(response.statusCode) else {
+            if response.statusCode == 401 { cookie = nil; throw MagpieAPIError.signIn }
+            throw MagpieAPIError.http(response.statusCode)
+        }
+        let quotaReading = response.value(forHTTPHeaderField: "X-Magpie-Reading") == "1"
+        if response.statusCode == 204 { return .init(value: .null, quotaReading: quotaReading) }
+        let mime = response.mimeType?.lowercased() ?? ""
+        guard mime == "application/json" || mime.hasSuffix("+json") else { throw MagpieAPIError.notJSON }
+        do { return .init(value: try JSONDecoder().decode(MagpieJSON.self, from: data), quotaReading: quotaReading) }
+        catch { throw MagpieAPIError.unexpectedReply }
+    }
+
+    func disconnect() {
+        closed = true
+        signingIn?.cancel()
+        signingIn = nil
+        webKey = ""
+        cookie = nil
+        http.invalidate()
+    }
+}

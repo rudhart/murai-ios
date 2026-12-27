@@ -1,0 +1,120 @@
+name: iOS build and offline tests
+
+# Intentionally manual. Nothing runs on push, and no build is distributed.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  ios-check:
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      # Official actions are pinned to immutable commits.
+      - name: Checkout source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Select installed iPhone simulator
+        id: simulator
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/magpie-ios-check"
+          xcodebuild -version | tee "$RUNNER_TEMP/magpie-ios-check/xcode-version.txt"
+          major="$(awk '/^Xcode / { split($2, a, "."); print a[1]; exit }' "$RUNNER_TEMP/magpie-ios-check/xcode-version.txt")"
+          if [[ ! "$major" =~ ^[0-9]+$ ]] || (( major < 16 )); then
+            echo "::error::This project requires Xcode 16 or newer."
+            exit 1
+          fi
+          xcrun simctl list runtimes --json > "$RUNNER_TEMP/magpie-runtimes.json"
+          xcrun simctl list devices available --json > "$RUNNER_TEMP/magpie-devices.json"
+
+          udid="$(python3 - "$RUNNER_TEMP/magpie-runtimes.json" "$RUNNER_TEMP/magpie-devices.json" <<'PY'
+          import json
+          import re
+          import sys
+          import uuid
+
+          def version(value):
+              match = re.match(r"^(\d+(?:\.\d+)*)", str(value))
+              return tuple(map(int, match.group(1).split("."))) if match else ()
+
+          with open(sys.argv[1], encoding="utf-8") as source:
+              runtimes = json.load(source)["runtimes"]
+          with open(sys.argv[2], encoding="utf-8") as source:
+              device_groups = json.load(source)["devices"]
+
+          choices = []
+          for runtime in runtimes:
+              identifier = runtime.get("identifier", "")
+              release = version(runtime.get("version"))
+              if not (identifier.startswith("com.apple.CoreSimulator.SimRuntime.iOS-")
+                      and runtime.get("isAvailable") is True and release >= (17,)):
+                  continue
+              for device in device_groups.get(identifier, []):
+                  name = device.get("name", "")
+                  kind = device.get("deviceTypeIdentifier", "")
+                  if not (device.get("isAvailable") is True
+                          and (kind.startswith("com.apple.CoreSimulator.SimDeviceType.iPhone-")
+                               or (not kind and name.startswith("iPhone")))):
+                      continue
+                  try:
+                      udid = str(uuid.UUID(device.get("udid", ""))).upper()
+                  except (ValueError, TypeError, AttributeError):
+                      continue
+                  # Prefer the newest compatible runtime and an already booted
+                  # device if present. Never guess a device name or runtime.
+                  choices.append((release, device.get("state") == "Booted", name, udid))
+
+          if not choices:
+              sys.exit("No available iPhone simulator running iOS 17+ on the selected Xcode image.")
+          release, _, name, udid = max(choices)
+          print("Selected " + name + " (iOS " + ".".join(map(str, release)) + ") " + udid, file=sys.stderr)
+          print(udid)
+          PY
+          )"
+          printf 'udid=%s\n' "$udid" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "$udid" > "$RUNNER_TEMP/magpie-ios-check/simulator.txt"
+
+      - name: Build and test shared scheme
+        shell: bash
+        env:
+          SIMULATOR_UDID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          # The simulator does not need a developer team, certificates,
+          # private server, Web Key or provider credentials. Bash pipefail
+          # preserves the xcodebuild exit status through tee.
+          set -o pipefail
+          xcodebuild -list -project MagpieRemote.xcodeproj
+          xcodebuild -project MagpieRemote.xcodeproj \
+            -scheme MagpieRemote -configuration Debug \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
+            -destination-timeout 180 -parallel-testing-enabled NO \
+            -derivedDataPath "$RUNNER_TEMP/magpie-ios-derived-data" \
+            -resultBundlePath "$RUNNER_TEMP/magpie-ios-check/MagpieRemote.xcresult" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO test \
+            2>&1 | tee "$RUNNER_TEMP/magpie-ios-check/xcodebuild.log"
+
+      - name: Keep diagnostic result bundle
+        if: always()
+        shell: bash
+        run: |
+          result="$RUNNER_TEMP/magpie-ios-check/MagpieRemote.xcresult"
+          if [[ -d "$result" ]]; then
+            ditto -c -k --keepParent "$result" "$result.zip"
+          fi
+
+      - name: Retain diagnostic logs and test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: magpie-ios-check-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/magpie-ios-check/*.txt
+            ${{ runner.temp }}/magpie-ios-check/*.log
+            ${{ runner.temp }}/magpie-ios-check/*.xcresult.zip
+          if-no-files-found: warn
+          retention-days: 14

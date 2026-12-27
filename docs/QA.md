@@ -1,0 +1,88 @@
+# Verification
+
+## What is and isn't verified
+
+The project was assembled in Linux, without Apple's SDK, Xcode, or a device. No iOS binary, signing result, TestFlight link, on-device performance number, or claim that XCTest passed on iOS is implied. The checked-in Xcode project has an app and a hosted unit-test target in the shared MagpieRemote scheme. Source validation is not a substitute for a build.
+
+V7 static validation passed: **23 Swift files** through the tree-sitter Swift grammar without syntax-tree errors; app and hosted-test targets at build number 7; shared scheme target IDs, Info.plist, PrivacyInfo.xcprivacy and 28 asset-catalog JSON files parsed; two opaque 1024-pixel RGB icons and 25 transparent 192-pixel mascot frames checked; workflow YAML, manual-only trigger, read-only permissions, immutable official action pins and shell syntax checked. The workflow’s simulator selector was executed locally against synthetic available/ineligible runtime catalogs (correct iPhone selected; no eligible device fails). Native Swift compilation, simulator XCTest, actual Apple resource packaging and device behavior were not verified. Server interactions were compared with the upstream handlers named in [Web-API.md](Web-API.md). No personal credentials or running production gateway were used.
+
+## V7 release gate: manual GitHub Actions
+
+The checked-in `.github/workflows/ios-check.yml` is intentionally manual only. It has not been dispatched. After this source is in a private GitHub repository with Actions enabled:
+
+1. Open **Actions → iOS build and offline tests → Run workflow** on the intended branch. GitHub must first discover the workflow on the default branch.
+2. The GitHub-hosted macOS 26 image supplies Xcode; the job requires Xcode 16 or newer, selects an installed and available iPhone/iOS 17+ simulator using its UDID, and runs the shared `MagpieRemote` Debug scheme's `test` action. The simulator build disables signing and uses no Magpie server credentials.
+3. Inspect the job outcome and, when available, download its diagnostics artifact (Xcode version, selected simulator, build/test log and zipped `.xcresult`, retained for 14 days subject to repository policy). A failure must be fixed before release; do not treat a syntax check or an artifact upload as passing tests.
+
+The workflow grants only repository contents read access, does not persist checkout credentials, uses pinned official actions and never publishes, signs, distributes, deploys or changes a Magpie server. Private repositories may have billed runner minutes. The manual trigger lets the owner decide when to run it.
+
+## Simulator build and offline tests
+
+1. With Xcode selected on macOS, run `xcodebuild -list -project MagpieRemote.xcodeproj`.
+2. Run `xcrun simctl list devices available` and copy the identifier of an iOS 17+ Simulator.
+3. Run `./scripts/test-ios.sh SIMULATOR_UDID` or select the same destination in Xcode and choose **Product → Test**. Use a disposable simulator without any real saved Magpie profile; the hosted app can attempt its normal restore at startup.
+4. Exercise both iPhone and iPad layouts. A simulator passing is not a substitute for testing the iPhone’s route and TLS trust to the actual host.
+
+The source contains 33 XCTest methods (12 MagpieContractTests, 12 RoutingModelsTests, 5 ManageCatalogTests, 4 ConnectionSecurityTests). They are included for execution, not reported as passed. The network tests use a local URLProtocol fixture, not a live Magpie server. They cover JSON and missing fields, HTTPS restrictions, sign-in cookie propagation, disconnected calls, invalid endpoint paths, unexpected HTML, and server-error responses. The routing projection fixtures use synthetic JSON (not live-account data) to verify available/idle vs. unavailable, actual vs. planned attempts, 429 fallback, ambiguous account matches, canceled and waiting requests, unknown quota, and static group/member order.
+
+## Targeted V7 audit regression checklist
+
+Run these against synthetic fixtures, a disposable simulator or a separately authorized staging server; do not use a personal production pool merely to test a mutation. Check and record each result rather than inferring it from the presence of code.
+
+### Connection, credentials and privacy
+
+- [ ] Inject Keychain read/write/delete failure during disconnect and forget. A local authenticated session and its pending requests must be closed first; no workspace should remain available under that client. An unsuccessful credential deletion must be reported without printing the Web Key.
+- [ ] While saved-key deletion remains pending, force quit and relaunch. The forgotten/disconnected profile must not reconnect silently. Retry after Keychain access is restored; verify the correct saved record disappears, unrelated profiles remain, and successful retry clears the pending marker.
+- [ ] Switch between two server addresses sharing the same hostname but different port or mount path. Verify the mutation confirmation identifies exactly the intended server and resource, changing the active connection before confirmation prevents the stale submission, and cancellation sends nothing.
+- [ ] With staged responses, reject arbitrary JSON presented as /api/state, reject an invalid key and an HTML proxy login, and ensure that deliberately using an empty Web Key is an explicit mode, not an accidental fallback. Verify safe, actionable timeout, unreachable and TLS errors without raw response text.
+- [ ] Enable the optional app lock on a device or a simulator supporting Local Authentication. Test successful authentication, cancellation/failure, unavailable credentials, background/relaunch, and immediate relock on background. (There is no configurable lock timeout.) Verify the locked state never presents protected route/session/profile content or leaves active network polling running. Exercise VoiceOver and Reduce Motion with the lock active.
+- [ ] Verify the opt-in/out settings, system Face ID/Touch ID/passcode prompt when applicable, and the app-switcher cover with both a sensitive transcript and a Manage confirmation sheet visible. Check privacy-sensitive presentation content on the actual OS; a source overlay is not proof of OS snapshot behavior.
+- [ ] Inspect the packaged application privacy manifest (source: MagpieRemote/PrivacyInfo.xcprivacy), Face ID usage declaration and Xcode archive privacy report before App Store distribution. Reason CA92.1 covers the app-only UserDefaults preference/UUID markers per [Apple’s reason-code documentation](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitypereasons); this is a declared source reason, not an approved privacy label or archive validation.
+
+### Data integrity and usability
+
+- [ ] Supply empty, wholly malformed, partially malformed and unavailable trace responses; ensure none except genuine empty valid data looks idle. A partial response explains which information is incomplete, and stale or failed reads do not imply live activity.
+- [ ] In a routing group with more candidates than its compact preview, exercise a successful fallback to a low-ranked candidate. Actual attempted/pinned outcomes and relevant HTTP/cancel/failure state remain visible and distinguishable; untouched candidates are never animated.
+- [ ] Exercise quota open versus explicit refresh and any explicitly supported refresh-all action. Check query flags and X-Magpie-Reading behavior against staging, including pending/refreshing/cached responses. No background loop may repeatedly refresh all upstream vendors.
+- [ ] Select each usage source/time-range combination and compare summary and ledger scope to the desktop console. A response with unread data must indicate incompleteness without exposing host filesystem paths. Exercise failed refreshes and pagination without leaking data across hosts/periods or incorrectly turning unknown values into zero.
+- [ ] Retest the three-icon dock's alignment/pill, More as an action, full-height opaque gradient drawer, icon hints and VoiceOver focus restoration. Exercise the official Magpie mark, routing result summaries, large Dynamic Type, minimum tap size, light/dark/system appearances, detail-back gestures, and iPad split view.
+- [ ] Run the complete offline fixture suite including URLProtocol transport/cookie/header behavior, injected Keychain failures and simulated relaunch, state/target identity, routing projections, scope and quota freshness, and stable session merging. CI and staging/device results remain separate release evidence.
+
+## Routing data contract and scenarios
+
+The routing projection is deliberately read-only. It reads the pinned Magpie [trace handler](https://github.com/yetone/magpie/blob/abbe69d7ee5dcd922328745d8811a90b88544da0/internal/gui/trace.go) and [gateway trace types](https://github.com/yetone/magpie/blob/abbe69d7ee5dcd922328745d8811a90b88544da0/internal/gateway/trace.go) with `GET /api/gateway/trace`. It also reads `GET /api/groups` for configured topology; that configuration alone does not signal traffic. A trace's `order` records the planned candidates, while `tries` records observed attempts. The gateway keeps a bounded recent trace (normally up to 60 routes; it may retain more unfinished routes), not a complete request history. The Live view polls the complete retained snapshot every four seconds after each successful read (eight to twenty seconds of backoff after failures), uses a twelve-second overdue guard for live motion, and checks updated state when visibility changes. The Groups segment reads configuration about every thirty seconds and never animates its paths.
+
+Validate the following against a disposable staging gateway and compare with Magpie's own Routing view:
+
+- [ ] A reachable gateway with an empty trace shows idle, not a synthetic flow. An unavailable gateway or a malformed payload does not look idle or imply a successful request.
+- [ ] For an unfinished request that has no unfinished attempt, no provider-specific flow is implied. A planned candidate is never made active solely because of rank, current group membership, or account readiness.
+- [ ] When a real attempt fails and a second one starts, the active indicator follows the observed attempt. Account IDs shared by different models are matched by model and fixed effort as well as by ID; ambiguous observations are not attached to a guessed provider.
+- [ ] Completed, failed and canceled requests have distinguishable non-animated states. Unknown quota remains unknown; known usage is a decision-time percentage, not a continuously refreshed balance.
+- [ ] Observe a successful poll, then interrupt the connection. Any last visible trace is marked stale and has no live wire animation; backgrounding, switching views and switching hosts stop old polling. Resume produces fresh evidence before animating.
+- [ ] Reduce Motion preserves route status and navigation but suppresses travelling indicators. VoiceOver can obtain the same status without reading a visual line or relying solely on color.
+
+## Mascot and header
+
+The header uses 25 small bundled transparent template masks at matching 192 × 192 dimensions; frame 12 is the unchanged original Magpie mark. A local SwiftUI timeline is capped at 24 updates per second. Tail sway and float are decorative and must not trigger or represent API requests.
+
+- [ ] Verify centered logo/name capsule placement and readable title/settings in all five root screens and disconnected onboarding, including compact iPhone widths and iPad split view. Push detail screens and confirm navigation is unobstructed.
+- [ ] Confirm the movement stops on hidden tabs, detail navigation, preferences, background, and when Reduce Motion is enabled. Check both themes and VoiceOver. Use Instruments to confirm the surrounding workspace does not repeatedly redraw or regress scroll performance.
+
+## Minimal dock and navigation drawer
+
+- [ ] On iPhone, open from the top-left button and from a deliberate horizontal drag starting at the left edge. Ordinary vertical scrolling, text selection, list gestures, and detail navigation back swipes must retain native behavior.
+- [ ] Verify Home opens Overview, the official center mark opens Routing, and More opens the full drawer; the selected pill highlights the relevant destination without changing inaccessible tabs. Check that no native tab bar, duplicate dock, obscured list row, or home-indicator collision appears.
+- [ ] In dark appearance the fully opened sidebar gradient ends in opaque black, and in light appearance it ends in opaque white. No underlying route content or bottom dock should show through.
+- [ ] Dismiss using the explicit close control, swipe left, an outside tap, and VoiceOver escape. Confirm focus does not move behind the open drawer. Automatic return focus to the original opener is not explicitly implemented yet; check native behavior and address it if needed.
+- [ ] Check every shortcut against its original screen using the same connected host. Verify back navigation after selecting both a direct view link and a typed sidebar shortcut, the three-icon dock and all five workspace routes, narrow-width and landscape layouts, the iPad sidebar, both themes, and Reduce Motion. Switching hosts must discard earlier navigation state.
+- [ ] On live routing, opening the drawer pauses motion and polling; closing it triggers fresh evidence before motion resumes. No drawer action should change a server setting by itself.
+
+## Device & release checklist
+
+- [ ] On a physical iPhone, connect to a **staging** HTTPS Magpie Web console with a valid Web Key, an invalid key, an unreachable URL, and a TLS trust failure. Verify each has a distinct, recoverable user flow.
+- [ ] Switch between two named staging profiles. Confirm no first-host list or in-flight response appears under the second host. Disconnect, relaunch, forget a profile, and verify its credentials and restored state follow the user's choice.
+- [ ] Compare the same time range in the desktop console. Verify empty vs. missing values, paged usage and error filters, optional quota fields, paged sessions, and explicit transcript reading.
+- [ ] For each write-enabled Manage action, verify **Cancel** has no effect and **Confirm** changes the same item on the host. Use a disposable routing group/provider and check stale state/network timeouts. Never test against a production pool without permission.
+- [ ] Check light, dark, system theme changes, Reduce Motion, VoiceOver order/labels, large Dynamic Type, and a split-width iPad. Check switcher privacy while a transcript and a sheet are each visible.
+- [ ] Measure a Release build on the oldest supported device with Instruments **Animation Hitches** and **Time Profiler** while switching tabs, searching, scrolling a populated page, viewing several simultaneous live attempts and switching connections. Look for repeat hitches or network/JSON work blocking the main thread; record device, OS, workload, and trace before making any FPS claim.
+- [ ] Before distribution, review the bundle ID, developer team, app icon, version, privacy declaration and signing; archive and validate with the intended Apple account.
