@@ -139,5 +139,97 @@ final class ManageCatalogTests: XCTestCase {
         // The review sheet keeps the exact account identifier.
         XCTAssertTrue(accountLine.operation?.effect.contains("alice@example.com") == true)
     }
+
+    func testFetchModelsCommandPresentOnlyWhenNotPausedAndMarkedPatient() throws {
+        let json = #"""
+        {"providers":[
+            {"id":"live","name":"Acme","off":false,"models":[]},
+            {"id":"paused","name":"Sleeping","off":true,"models":[]}
+        ]}
+        """#
+        let entries = try read(json, .providers)
+        let live = try XCTUnwrap(entries.first { $0.id == "live" })
+        let paused = try XCTUnwrap(entries.first { $0.id == "paused" })
+
+        let fetch = try XCTUnwrap(live.commands.first { $0.path == "/api/provider/models" })
+        XCTAssertEqual(fetch.label, "Fetch models")
+        XCTAssertEqual(fetch.arguments, ["id": .string("live")])
+        XCTAssertFalse(fetch.caution)
+        XCTAssertTrue(fetch.patient)
+        XCTAssertTrue(fetch.effect.contains("current model list"))
+        XCTAssertTrue(fetch.effect.contains("removed"))
+
+        XCTAssertNil(paused.commands.first { $0.path == "/api/provider/models" })
+    }
+
+    func testFetchModelsOutcomeWording() throws {
+        let fetchOp = ManageCommand(label: "Fetch models", effect: "", path: "/api/provider/models", arguments: ["id": .string("p")], patient: true)
+        let otherOp = ManageCommand(label: "Pause provider", effect: "", path: "/api/provider/off", arguments: ["id": .string("p")])
+
+        func decode(_ json: String) throws -> MagpieJSON {
+            try JSONDecoder().decode(MagpieJSON.self, from: Data(json.utf8))
+        }
+
+        let full = try decode(#"{"count":38,"change":{"added":["a","b"],"removed":["old"]},"dropped":["x","y"]}"#)
+        XCTAssertEqual(
+            ManageCatalog.outcome(of: fetchOp, full),
+            "38 models. 2 new. 1 no longer listed. Removed from your picks: x, y."
+        )
+
+        let noChanges = try decode(#"{"count":12,"change":{"added":[],"removed":[]},"dropped":[]}"#)
+        XCTAssertEqual(ManageCatalog.outcome(of: fetchOp, noChanges), "12 models.")
+
+        let single = try decode(#"{"count":1}"#)
+        XCTAssertEqual(ManageCatalog.outcome(of: fetchOp, single), "1 model.")
+
+        let fiveDropped = try decode(#"{"count":10,"dropped":["a","b","c","d","e"]}"#)
+        XCTAssertEqual(
+            ManageCatalog.outcome(of: fetchOp, fiveDropped),
+            "10 models. Removed from your picks: a, b, c, d, e."
+        )
+
+        let sevenDropped = try decode(#"{"count":10,"dropped":["m1","m2","m3","m4","m5","m6","m7"]}"#)
+        XCTAssertEqual(
+            ManageCatalog.outcome(of: fetchOp, sevenDropped),
+            "10 models. Removed from your picks: m1, m2, m3, m4, m5, and 2 more."
+        )
+
+        XCTAssertNil(ManageCatalog.outcome(of: fetchOp, try decode(#"{}"#)))
+        XCTAssertNil(ManageCatalog.outcome(of: otherOp, full))
+    }
+
+    func testProviderModelLinesCaptureExposedContextAndModelTest() throws {
+        let json = #"""
+        {"providers":[{
+            "id":"p1",
+            "name":"Acme",
+            "modelTest":"Models can’t be tested one by one.",
+            "models":[
+                {"id":"m-shown","name":"Shown Model","on":true,"context":128000},
+                {"id":"m-hidden","on":false,"context":0},
+                {"id":"m-default"}
+            ]
+        }]}
+        """#
+        let provider = try XCTUnwrap(try read(json, .providers).first)
+        let block = try XCTUnwrap(provider.blocks.first { $0.id == ManageCatalog.modelBlock })
+        XCTAssertEqual(block.lines.count, 3)
+
+        XCTAssertEqual(block.lines[0].id, "m-shown")
+        XCTAssertEqual(block.lines[0].title, "Shown Model")
+        XCTAssertEqual(block.lines[0].exposed, true)
+        XCTAssertEqual(block.lines[0].context, 128000)
+        XCTAssertEqual(block.lines[0].modelTest, "Models can’t be tested one by one.")
+        XCTAssertEqual(block.lines[0].operation?.path, "/api/provider/name")
+
+        XCTAssertEqual(block.lines[1].id, "m-hidden")
+        XCTAssertEqual(block.lines[1].title, "m-hidden")
+        XCTAssertEqual(block.lines[1].exposed, false)
+        XCTAssertNil(block.lines[1].context)
+
+        XCTAssertEqual(block.lines[2].id, "m-default")
+        XCTAssertEqual(block.lines[2].exposed, false)
+        XCTAssertNil(block.lines[2].context)
+    }
 }
 

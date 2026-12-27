@@ -4,7 +4,7 @@
 
 The project was assembled in Linux, without Apple's SDK, Xcode, or a device. No iOS binary, signing result, TestFlight link, on-device performance number, or claim that XCTest passed on iOS is implied. The checked-in Xcode project has an app and a hosted unit-test target in the shared MagpieRemote scheme. Source validation is not a substitute for a build.
 
-App and hosted-test targets are at **build number 8** (`CURRENT_PROJECT_VERSION = 8`). Commit 995f1ae built an unsigned IPA and passed all 61 tests on an iOS simulator in GitHub Actions on 2026-12-27; device behavior has not been verified yet. Server interactions were compared with the upstream handlers named in [Web-API.md](Web-API.md). No personal credentials or running production gateway were used.
+App and hosted-test targets are at **build number 9** (`CURRENT_PROJECT_VERSION = 9`), **not yet compiled or verified** on Xcode or an iOS Simulator. (Previously, build 8 commit `995f1ae` built an unsigned IPA and passed all 61 tests on an iOS simulator in GitHub Actions on 2026-12-27; build 9 changes have not been compiled or run yet, and device behavior has not been verified.) Server interactions were compared with the upstream handlers named in [Web-API.md](Web-API.md). No personal credentials or running production gateway were used.
 
 ## V8 release gate: manual GitHub Actions
 
@@ -23,7 +23,27 @@ The workflow grants only repository contents read access, does not persist check
 3. Run `./scripts/test-ios.sh SIMULATOR_UDID` or select the same destination in Xcode and choose **Product → Test**. Use a disposable simulator without any real saved Magpie profile; the hosted app can attempt its normal restore at startup.
 4. Exercise both iPhone and iPad layouts. A simulator passing is not a substitute for testing the iPhone’s route and TLS trust to the actual host.
 
-The source includes hosted XCTest suites (14 MagpieContractTests, 17 RoutingModelsTests, 9 ManageCatalogTests, 11 ConnectionSecurityTests, 10 ScreenshotTests). They are included for execution, not reported as passed. The network tests use local URLProtocol fixtures, not a live Magpie server. They cover JSON and missing fields, HTTPS restrictions, sign-in cookie propagation, disconnected calls, invalid endpoint paths, unexpected HTML, non-2xx JSON error sanitization (with 401 unchanged and connection-form errors free of raw server text), ledger failure/retry/probe explanations, plugin short names, guarded masked API key labels, Manage account masking/search, startup auto-reconnect backoff/pause/stop, and app-lock disable authentication. The routing projection fixtures use synthetic JSON (not live-account data) to verify available/idle vs. unavailable, actual vs. planned attempts, 429 fallback, ambiguous account matches, canceled and waiting requests, unknown quota, and static group/member order.
+The source includes hosted XCTest suites (`MagpieContractTests`, `RoutingModelsTests`, `ManageCatalogTests`, `ConnectionSecurityTests`, `ModelTestTests`, and `ScreenshotTests`). They are included for execution and are **not reported as passed for build 9**. The network tests use local URLProtocol fixtures, not a live Magpie server. They cover JSON and missing fields, HTTPS restrictions, sign-in cookie propagation, disconnected calls, invalid endpoint paths, unexpected HTML, non-2xx JSON error sanitization (with 401 unchanged and connection-form errors free of raw server text), `patient` POST and `/api/model-speeds` session handling, model test projection/request bodies/cancellation, millisecond/result/batch/weekly-speed formatting, `Fetch models` commands and outcome summaries, provider model exposed/context/`modelTest` projection, ledger failure/retry/probe explanations, plugin short names, guarded masked API key labels, Manage account masking/search, startup auto-reconnect backoff/pause/stop, and app-lock disable authentication. The routing projection fixtures use synthetic JSON (not live-account data) to verify available/idle vs. unavailable, actual vs. planned attempts, 429 fallback, ambiguous account matches, canceled and waiting requests, unknown quota, and static group/member order.
+
+## Targeted V9 feature checklist (not yet verified)
+
+Run these against synthetic fixtures, a disposable simulator, or a separately authorized staging server running Magpie v0.1.6530+.
+
+### Provider model fetch, weekly speeds, and model testing
+
+- [ ] On an enabled provider, verify **Fetch models** appears in Actions; on a paused provider (`off: true`), verify it does not. Confirm the review sheet shows the exact server address, explains that Magpie asks the provider for its current model list and removes picked models no longer listed, and uses a non-destructive confirm button.
+- [ ] Trigger **Fetch models** against a slow staging reply (up to 30 s) and verify the 190 s `patient` limit allows it to complete without timing out at 20/45 s. Confirm the post-refresh alert omits zero delta parts, caps dropped pick names at 5 followed by `and N more`, and updates the model list.
+- [ ] Open a provider's **Model catalog**. Verify models split into **Shown to agents** and **Not shown**, search filters by display name and model ID while respecting **Hide account names**, and each row shows display name, model ID only when different, context size, and 7-day weekly speed (`First token … · … tok/s · … replies this week`, omitting missing fields).
+- [ ] Pull to refresh on **Model catalog** and confirm both provider state and `/api/model-speeds` reload. Simulate `/api/model-speeds` failing (HTTP 500 or 404): verify the model catalog stays visible with weekly speed lines simply omitted.
+- [ ] Verify each testable row has a visible 44 pt **Test** button and a **Rename** action in both the trailing menu and swipe actions, reachable with VoiceOver and legible at Accessibility Dynamic Type sizes. Confirm **Rename** opens the Manage review sheet with exact server address.
+- [ ] Run a single-model test and check all result presentations use icon + words (never color alone): spinner + `Testing…`, `Answered in 840 ms` (and `Answered in 2.4 s` at 1.0 s and above), `Queued by the provider`, and `Failed · HTTP 429 · …`. Verify the footer explains that the time is how long the model took to answer, not a network ping.
+- [ ] Tap **Test all shown to agents (N)**: verify the confirmation dialog states it sends one tiny real request to each of N models and may use a little quota or cost. Confirm at most 3 models run at once, results and the summary line (`9 answered · 1 failed`) update as replies arrive, an already-running model is never started twice, and **Stop** cancels in-flight requests and stops the rest.
+- [ ] Verify leaving the screen, locking the app, or switching/disconnecting the active server cancels running model tests, dismisses the confirmation dialog, and prevents starting tests while locked.
+- [ ] Open **Model catalog** for a paused provider and for a provider with a `modelTest` restriction: verify the unavailability reason is shown instead of **Test** and **Test all** buttons.
+
+### Routing groups editing and history
+
+- [ ] Create, edit (name, strategy, member order/addition/removal, manual pick), delete/hide, give back (`refind`), test individual members, and view/restore version history on a disposable staging group. Verify conflict detection aborts saves if the group changed on the server and unknown configuration fields survive a save untouched.
 
 ## Targeted V8 audit regression checklist
 
